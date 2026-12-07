@@ -168,6 +168,24 @@ function App() {
           <div className="flex justify-end">
             <fieldset className="h-44 w-full border border-foreground/80 p-3 sm:w-64">
               <legend className="px-1.5 text-sm text-foreground">Group Name</legend>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <h4 style={{ margin: 0 }}>Quiz 01. 타이타닉호에 탄 승객은 총 몇 명인가요?</h4>
+
+                <button
+                  type="button"
+                  style={{
+                    background: "transparent",
+                    border: "1px solid currentColor",
+                    color: "inherit",
+                    padding: "4px 8px",
+                    whiteSpace: "nowrap",
+                    cursor: "pointer",
+                  }}
+                >
+                  정답 확인
+                </button>
+              </div>
             </fieldset>
           </div>
         </main>
