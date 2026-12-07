@@ -6,6 +6,11 @@ node_modules/
 dist/
 **/dist/
 
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
 # Environment variables
 .env
 .env.*
