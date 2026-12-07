@@ -39,7 +39,7 @@ export default function Chat() {
       const { answer }: ChatResponse = await response.json();
       setMessages((previous) => [
         ...previous,
-        { role: "내비서", text: answer },
+        { role: "kwonsee", text: answer },
       ]);
     } catch {
       setMessages((previous) => [
@@ -81,7 +81,7 @@ export default function Chat() {
             <div>{message.text}</div>
           </article>
         ))}
-        {sending && <p>내비서가 답변을 준비하고 있습니다.</p>}
+        {sending && <p>kwonsee가 답변을 준비하고 있습니다.</p>}
       </section>
       <form onSubmit={sendQuestion} style={{ display: "flex", alignItems: "center", gap: 8, paddingBlock: 8 }}>
         <label htmlFor="question">질문</label>
