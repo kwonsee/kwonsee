@@ -58,7 +58,7 @@ function App() {
 
   if (view === "titanic") {
     content = (
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col pb-10 pl-24 pr-6 pt-2">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col pb-10 pl-4 pr-4 pt-2 sm:pl-24 sm:pr-6">
         <section aria-label="타이타닉 히어로" className="overflow-hidden rounded-2xl bg-black">
           <img
             src="/titanic-hero.png"
@@ -87,12 +87,12 @@ function App() {
     content = (
       <>
         {isChatView ? (
-          <main className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col px-3 pb-2 pl-24">
+          <main className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col px-3 pb-2 sm:pl-24">
             <h1 className="my-4 text-2xl font-bold">kwonsee</h1>
             <Chat />
           </main>
         ) : (
-          <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 pb-10 pl-24 pr-6 pt-2">
+          <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 pb-10 pl-4 pr-4 pt-2 sm:pl-24 sm:pr-6">
             <div className="mx-auto flex w-full max-w-md items-center gap-2 rounded-full border border-foreground/80 px-4 py-1.5">
               <Search className="size-4 shrink-0 text-foreground/70" strokeWidth={2} />
               <input
@@ -157,8 +157,8 @@ function App() {
       <div
         className={
           isChatView
-            ? "flex h-dvh flex-col bg-background text-foreground"
-            : "flex min-h-svh flex-col bg-background text-foreground"
+            ? "flex h-dvh flex-col bg-background pb-20 text-foreground sm:pb-0"
+            : "flex min-h-svh flex-col bg-background pb-20 text-foreground sm:pb-0"
         }
       >
         <SiteHeader

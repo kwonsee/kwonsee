@@ -37,11 +37,11 @@ export function TitanicDashboard() {
       aria-label="타이타닉 생존자 예측"
       className="rounded-2xl border border-white/10 bg-neutral-950 p-5 text-white sm:p-6"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-white/15 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/15 pb-5">
         <div className="flex items-start gap-3">
           <TitanicIcon className="mt-1 size-7 shrink-0" />
           <div>
-            <h2 className="text-2xl font-bold">타이타닉 생존자 예측</h2>
+            <h2 className="text-xl font-bold sm:text-2xl">타이타닉 생존자 예측</h2>
             <p className="mt-1 text-sm text-white/80">Titanic · Machine Learning Project</p>
           </div>
         </div>

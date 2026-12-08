@@ -45,29 +45,29 @@ export function SiteHeader({
   onLogout: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between bg-background py-4 pl-24 pr-6 text-[15pt]">
-      <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between bg-background px-4 py-3 text-base sm:py-4 sm:pl-24 sm:pr-6 sm:text-[15pt]">
+      <div className="flex items-center gap-1 sm:gap-4">
         <button
           type="button"
           aria-label="홈"
           onClick={() => onNavigate("home")}
-          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md p-2.5 hover:bg-background/80"
+          className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md p-2 hover:bg-background/80"
         >
-          <Home className="size-[17pt]" strokeWidth={2.75} />
+          <Home className="size-5 sm:size-[17pt]" strokeWidth={2.75} />
           <span>kwonsee</span>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate("titanic")}
-          className="inline-flex cursor-pointer items-center gap-2.5 rounded-md p-2.5 font-medium hover:bg-background/80"
+          className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md p-2 font-medium sm:gap-2.5 hover:bg-background/80"
         >
-          <TitanicIcon className="size-[17pt]" />
+          <TitanicIcon className="size-5 sm:size-[17pt]" />
           <span>타이타닉</span>
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 whitespace-nowrap">
         {isLoggedIn ? (
           <>
             {!isChatView && (

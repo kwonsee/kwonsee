@@ -100,7 +100,7 @@ function RemoteMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
-        className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
+        className={`inline-flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
           open ? "bg-muted text-foreground ring-1 ring-foreground/40" : "text-foreground/65"
         }`}
       >
@@ -108,7 +108,7 @@ function RemoteMenu({
       </button>
 
       {open && (
-        <div className="absolute left-full top-0 pl-4">
+        <div className="absolute bottom-full left-0 pb-3 sm:bottom-auto sm:left-full sm:top-0 sm:pb-0 sm:pl-4">
           <div
             role="menu"
             aria-label={title}
@@ -172,15 +172,15 @@ export function RemoteNav({
   return (
     <aside
       aria-label="리모콘"
-      className="fixed bottom-4 left-4 top-4 z-50 flex w-14 flex-col items-center justify-between rounded-3xl border border-black/10 bg-white py-4 shadow-[0_4px_24px_rgba(0,0,0,0.08)]"
+      className="fixed inset-x-3 bottom-3 z-50 flex h-14 flex-row items-center justify-between rounded-3xl border border-black/10 bg-white px-3 shadow sm:inset-x-auto sm:bottom-4 sm:left-4 sm:top-4 sm:h-auto sm:w-14 sm:flex-col sm:px-0 sm:py-4-[0_4px_24px_rgba(0,0,0,0.08)]"
     >
-      <nav aria-label="메뉴" className="flex flex-col items-center gap-4">
+      <nav aria-label="메뉴" className="flex items-center gap-1 sm:flex-col sm:gap-4">
         <button
           type="button"
           aria-label="홈"
           title="홈"
           onClick={onNavigateHome}
-          className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
+          className={`inline-flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
             isHome ? "bg-muted text-foreground" : "text-foreground/65"
           }`}
         >
@@ -202,7 +202,7 @@ export function RemoteNav({
         />
       </nav>
 
-      <nav aria-label="소셜 링크" className="flex flex-col items-center gap-4">
+      <nav aria-label="소셜 링크" className="flex items-center gap-1 sm:flex-col sm:gap-4">
         {SOCIAL_LINKS.map((item) => (
           <a
             key={item.label}
@@ -211,7 +211,7 @@ export function RemoteNav({
             rel="noopener noreferrer"
             aria-label={item.label}
             title={item.label}
-            className="inline-flex size-9 items-center justify-center rounded-xl text-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex size-8 sm:size-9 items-center justify-center rounded-xl text-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
           >
             {item.icon}
           </a>
@@ -221,7 +221,7 @@ export function RemoteNav({
           aria-label="메일 보내기"
           title="메일 보내기"
           onClick={onOpenMail}
-          className="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
+          className="inline-flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl text-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
         >
           <Mail className="size-5" strokeWidth={1.75} />
         </button>
