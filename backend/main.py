@@ -1,11 +1,14 @@
 # 메인 파이썬
 from datetime import datetime
+from email.message import EmailMessage
+import mimetypes
 import os
 from pathlib import Path
 import re
+import smtplib
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from pydantic import BaseModel
@@ -216,3 +219,99 @@ def chat(data: Question):
         return {"answer": f"{CURRENCIES[country]}입니다."}
 
     return {"answer": "해당 정보가 없습니다."}
+
+
+ALLOWED_MAIL_EXTENSIONS = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".pdf",
+    ".txt",
+    ".doc",
+    ".docx",
+    ".hwp",
+}
+MAX_MAIL_ATTACHMENTS = 3
+MAX_MAIL_FILE_BYTES = 10 * 1024 * 1024
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _smtp_config() -> tuple[str, int, str, str, str]:
+    load_dotenv(ENV_PATH, override=True)
+    host = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
+    port = int((os.getenv("SMTP_PORT") or "465").strip())
+    user = (os.getenv("SMTP_USER") or "").strip()
+    password = (os.getenv("SMTP_PASSWORD") or os.getenv("SMTP_PASS") or "").strip()
+    mail_to = (os.getenv("MAIL_TO") or "kwonsee.ai@gmail.com").strip()
+    return host, port, user, password, mail_to
+
+
+@app.post("/mail")
+async def send_mail(
+    reply_to: str = Form(...),
+    message: str = Form(...),
+    attachments: list[UploadFile] = File(default=[]),
+):
+    sender_email = reply_to.strip()
+    body_text = message.strip()
+
+    if not EMAIL_PATTERN.fullmatch(sender_email):
+        raise HTTPException(status_code=400, detail="올바른 회신받을 이메일 주소를 입력해 주세요.")
+    if not body_text:
+        raise HTTPException(status_code=400, detail="전달할 내용을 입력해 주세요.")
+    if len(attachments) > MAX_MAIL_ATTACHMENTS:
+        raise HTTPException(status_code=400, detail="첨부파일은 최대 3개까지 첨부할 수 있습니다.")
+
+    smtp_host, smtp_port, smtp_user, smtp_password, mail_to = _smtp_config()
+    if not smtp_user or not smtp_password:
+        raise HTTPException(
+            status_code=503,
+            detail="서버 메일 발송 설정(SMTP_USER, SMTP_PASSWORD)이 필요합니다. 위 메일 주소를 복사해 직접 발송해 주세요.",
+        )
+
+    email_msg = EmailMessage()
+    email_msg["Subject"] = f"[kwonsee 문의] {sender_email}"
+    email_msg["From"] = smtp_user
+    email_msg["To"] = mail_to
+    email_msg["Reply-To"] = sender_email
+    email_msg.set_content(f"회신받을 이메일: {sender_email}\n\n{body_text}")
+
+    for upload in attachments:
+        filename = Path(upload.filename or "attachment").name
+        ext = Path(filename).suffix.lower()
+        if ext not in ALLOWED_MAIL_EXTENSIONS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"허용되지 않는 파일 형식입니다: {filename}",
+            )
+        content = await upload.read()
+        if len(content) > MAX_MAIL_FILE_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"파일 크기는 10MB 이하여야 합니다: {filename}",
+            )
+        mime_type, _ = mimetypes.guess_type(filename)
+        maintype, subtype = (
+            mime_type.split("/", 1) if mime_type and "/" in mime_type else ("application", "octet-stream")
+        )
+        email_msg.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
+
+    try:
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10) as server:
+                server.login(smtp_user, smtp_password)
+                server.send_message(email_msg)
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_password)
+                server.send_message(email_msg)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="메일 서버 전송 중 오류가 발생했습니다. 위 메일 주소를 복사해 발송해 주세요.",
+        ) from exc
+
+    return {"ok": True, "detail": "메일이 성공적으로 전송되었습니다."}

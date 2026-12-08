@@ -16,7 +16,7 @@ type LoginPageProps = {
 export default function LoginPage({ onLogin, onNavigateHome }: LoginPageProps) {
   return (
     <div className="flex min-h-svh flex-col bg-muted text-foreground">
-      <header className="flex items-center justify-between px-6 py-4">
+      <header className="flex items-center justify-between py-4 pl-24 pr-6">
         <button
           type="button"
           aria-label="홈으로 이동"
