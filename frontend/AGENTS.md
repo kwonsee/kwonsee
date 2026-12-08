@@ -67,8 +67,11 @@ if (!response.ok || data.ok !== true || !data.access_token || !data.user?.id) {
 
 ```powershell
 # 1) Supabase 직접 참조 검사 (1건이라도 검출되면 FAIL)
+#    예외: components/remote-nav.tsx 의 Supabase 홈페이지 외부 링크(https://supabase.com/) 1줄만 허용
 $files = Get-ChildItem -Path . -Include *.ts,*.tsx,*.json,*.css,*.html -Recurse | Where-Object { $_.FullName -notmatch '\\node_modules\\' }
-$supabaseHits = Select-String -Path $files -Pattern "supabase" -SimpleMatch
+$supabaseHits = Select-String -Path $files -Pattern "supabase" -SimpleMatch | Where-Object {
+  -not ($_.Path -match '\\components\\remote-nav\.tsx$' -and $_.Line -match '^\s*\{ label: "Supabase", href: "https://supabase\.com/", domain: "supabase\.com" \},\s*$')
+}
 if ($supabaseHits) { Write-Error "FAIL: 프론트엔드 내 Supabase 직접 참조 발견"; $supabaseHits; exit 1 }
 
 # 2) 백엔드 미경유 fetch 검사 (http://127.0.0.1:8080/ 외의 fetch가 있으면 FAIL)
@@ -83,6 +86,6 @@ if ($LASTEXITCODE -ne 0) { Write-Error "FAIL: 빌드 또는 타입 체크 실패
 ### 최종 판정 체크리스트
 - [ ] 프론트엔드 입력 → `http://127.0.0.1:8080/*` 백엔드 경유 확인
 - [ ] 백엔드 응답 → 프론트엔드 출력 경유 확인 (미연결·오류·미승인 시 반드시 실패 처리)
-- [ ] `supabase` 직접 참조 `0`건 확인 (`FAIL` 시 중단)
+- [ ] `supabase` 직접 참조 `0`건 확인 (`components/remote-nav.tsx`의 홈페이지 링크 1줄만 예외, `FAIL` 시 중단)
 - [ ] 백엔드 외 `fetch(` 호출 `0`건 확인 (`FAIL` 시 중단)
 - [ ] `npm run build` (`tsc --noEmit && vite build`) 통과 확인
