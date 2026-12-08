@@ -112,7 +112,7 @@ function RemoteMenu({
           <div
             role="menu"
             aria-label={title}
-            className="w-52 rounded-2xl border border-black/10 bg-white p-3 shadow-[0_4px_24px_rgba(0,0,0,0.12)]"
+            className="w-52 rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-[0_4px_24px_rgba(0,0,0,0.12)]"
           >
             <p className="px-2 pb-2 text-xs font-medium text-foreground/60">{title}</p>
             {links.map((tool) => (
@@ -172,7 +172,7 @@ export function RemoteNav({
   return (
     <aside
       aria-label="리모콘"
-      className="fixed inset-x-3 bottom-3 z-50 flex h-14 flex-row items-center justify-between rounded-3xl border border-black/10 bg-white px-3 shadow sm:inset-x-auto sm:bottom-4 sm:left-4 sm:top-4 sm:h-auto sm:w-14 sm:flex-col sm:px-0 sm:py-4-[0_4px_24px_rgba(0,0,0,0.08)]"
+      className="fixed inset-x-3 bottom-3 z-50 flex h-14 flex-row items-center justify-between rounded-3xl border border-border bg-background px-3 shadow-[0_4px_24px_rgba(0,0,0,0.08)] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:top-4 sm:h-auto sm:w-14 sm:flex-col sm:px-0 sm:py-4"
     >
       <nav aria-label="메뉴" className="flex items-center gap-1 sm:flex-col sm:gap-4">
         <button

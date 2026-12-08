@@ -1,6 +1,7 @@
 // 상단 내비게이션: 모든 페이지 위쪽에 고정 표시 (kwonsee · 타이타닉 · 로그인/로그아웃)
 
 import { Home, User } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type Page = "home" | "login" | "chat" | "titanic";
 
@@ -98,6 +99,7 @@ export function SiteHeader({
             <span>로그인</span>
           </button>
         )}
+        <ThemeToggle />
       </div>
     </header>
   );
