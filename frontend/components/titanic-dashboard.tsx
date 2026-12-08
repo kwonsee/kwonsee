@@ -1,18 +1,18 @@
 // 타이타닉 생존자 예측 콘텐츠 (실습 프로젝트 01)
-// 지금은 화면 구성용 더미값만 쓴다. 백엔드(127.0.0.1:8080) 연동 시 DUMMY_* 값과 예측 결과를 백엔드 응답으로 교체한다.
+// 통계 카드(제목·값·단위)는 백엔드(GET /titanic/stats) 페이로드로 받는다. 나머지 DUMMY_* 값은 백엔드 연동 시 교체한다.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { TitanicIcon } from "@/components/site-header";
 
 const STEPS = ["1. 데이터 탐색", "2. 전처리", "3. 모델 학습", "4. 생존 예측"];
 
-const DUMMY_STATS = [
-  { label: "학습 데이터", value: "891명" },
-  { label: "테스트 데이터", value: "418명" },
-  { label: "학습 데이터 생존자", value: "342명" },
-  { label: "학습 데이터 생존율", value: "38.4%" },
-];
+// 백엔드 페이로드 형식 (backend/titanic/model/titanic_model.py 의 StatCard)
+type StatCard = {
+  label: string;
+  value: number;
+  unit: string;
+};
 
 const DUMMY_MODELS = [
   { name: "Logistic Regression", accuracy: 79 },
@@ -28,6 +28,26 @@ const fieldClass =
 
 export function TitanicDashboard() {
   const [activeStep, setActiveStep] = useState(0);
+  const [statCards, setStatCards] = useState<StatCard[]>([]);
+  const [statsError, setStatsError] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    async function loadStats() {
+      try {
+        const response = await fetch("http://127.0.0.1:8080/titanic/stats");
+        if (!response.ok) throw new Error("요청 실패");
+        const payload: StatCard[] = await response.json();
+        if (!ignore) setStatCards(payload);
+      } catch {
+        if (!ignore) setStatsError(true);
+      }
+    }
+    loadStats();
+    return () => {
+      ignore = true;
+    };
+  }, []);
   const [sex, setSex] = useState("female");
   const [age, setAge] = useState("25");
   const [pclass, setPclass] = useState("1");
@@ -67,13 +87,21 @@ export function TitanicDashboard() {
       </nav>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {DUMMY_STATS.map((stat) => (
+        {statCards.map((stat) => (
           <div key={stat.label} className="rounded-xl border border-foreground/15 p-3">
             <p className="text-sm text-foreground/85">{stat.label}</p>
-            <p className="mt-2 text-xl font-bold">{stat.value}</p>
+            <p className="mt-2 text-xl font-bold">
+              {stat.value}
+              {stat.unit}
+            </p>
           </div>
         ))}
       </div>
+      {statsError && (
+        <p role="alert" className="mt-2 text-sm text-red-500">
+          백엔드에 연결할 수 없어 통계를 불러오지 못했습니다.
+        </p>
+      )}
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-foreground/15 p-4">

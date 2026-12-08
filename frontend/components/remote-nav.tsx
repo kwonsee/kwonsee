@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Bot, CodeXml, Home, Mail } from "lucide-react";
+import { Bot, CodeXml, GraduationCap, Home, Mail, Scissors } from "lucide-react";
 
 const SOCIAL_LINKS = [
   {
@@ -49,7 +49,8 @@ const SOCIAL_LINKS = [
   },
 ];
 
-type ToolLink = { label: string; href: string; domain: string };
+// icon이 있으면 그 아이콘을, 없으면 domain의 파비콘을 보여준다.
+type ToolLink = { label: string; href: string; domain?: string; icon?: ReactNode };
 
 const AI_TOOLS: ToolLink[] = [
   { label: "ChatGPT", href: "https://chatgpt.com/", domain: "chatgpt.com" },
@@ -72,7 +73,20 @@ const DEV_TOOLS: ToolLink[] = [
   { label: "AWS", href: "https://aws.amazon.com/", domain: "aws.amazon.com" },
 ];
 
-type MenuKey = "ai" | "dev";
+const CLASS_LINKS: ToolLink[] = [
+  {
+    label: "내비서",
+    href: "https://www.naebiseo.com/",
+    icon: <Bot className="size-5" strokeWidth={1.75} />,
+  },
+  {
+    label: "랭테일러",
+    href: "https://langtailor.com/",
+    icon: <Scissors className="size-5" strokeWidth={1.75} />,
+  },
+];
+
+type MenuKey = "class" | "ai" | "dev";
 
 function RemoteMenu({
   title,
@@ -125,12 +139,14 @@ function RemoteMenu({
                 onClick={() => onOpenChange(false)}
                 className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
               >
-                <img
-                  src={`https://www.google.com/s2/favicons?domain=${tool.domain}&sz=64`}
-                  alt=""
-                  className="size-5 rounded"
-                  loading="lazy"
-                />
+                {tool.icon ?? (
+                  <img
+                    src={`https://www.google.com/s2/favicons?domain=${tool.domain}&sz=64`}
+                    alt=""
+                    className="size-5 rounded"
+                    loading="lazy"
+                  />
+                )}
                 <span>{tool.label}</span>
               </a>
             ))}
@@ -186,6 +202,13 @@ export function RemoteNav({
         >
           <Home className="size-5" strokeWidth={1.75} />
         </button>
+
+        <RemoteMenu
+          title="강의실"
+          icon={<GraduationCap className="size-5" strokeWidth={1.75} />}
+          links={CLASS_LINKS}
+          {...menuProps("class")}
+        />
 
         <RemoteMenu
           title="AI 도구"

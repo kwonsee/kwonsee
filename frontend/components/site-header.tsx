@@ -54,8 +54,8 @@ export function SiteHeader({
           onClick={() => onNavigate("home")}
           className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md p-2 hover:bg-background/80"
         >
-          <Home className="size-5 sm:size-[17pt]" strokeWidth={2.75} />
-          <span>kwonsee</span>
+          <Home className="size-5 sm:size-[19pt]" strokeWidth={2.75} />
+          <span className="text-xl font-bold tracking-tight sm:text-[20pt]">kwonsee</span>
         </button>
 
         <button
@@ -63,7 +63,7 @@ export function SiteHeader({
           onClick={() => onNavigate("titanic")}
           className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md p-2 font-medium sm:gap-2.5 hover:bg-background/80"
         >
-          <TitanicIcon className="size-5 sm:size-[17pt]" />
+          <TitanicIcon className="size-4 sm:size-[20pt]" />
           <span>타이타닉</span>
         </button>
       </div>
