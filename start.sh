@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # kwonsee 개발 서버 동시 실행
 #   백엔드  : conda 환경(venv) + uvicorn  → http://127.0.0.1:8080
-#   프론트  : npm run dev (vite)          → http://127.0.0.1:5173
+#   프론트  : npm run dev (next)          → http://127.0.0.1:5173
 # 실행: PowerShell에서 프로젝트 루트로 이동 후  .\start   (start.cmd가 Git Bash로 이 파일을 실행)
 # 종료: Ctrl+C 한 번 (백엔드·프론트 모두 종료)
 

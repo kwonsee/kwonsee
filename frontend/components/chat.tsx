@@ -1,14 +1,19 @@
-// 챗 컴포넌트
+// 챗 대화창: 질문을 백엔드(/chat)로 보내고 답변을 보여준다.
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { apiUrl } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 type Message = { role: string; text: string };
 
 type ChatResponse = { answer: string };
 
-export default function Chat() {
+export function Chat() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [sending, setSending] = useState(false);
@@ -38,10 +43,7 @@ export default function Chat() {
       if (!response.ok) throw new Error("요청 실패");
 
       const { answer }: ChatResponse = await response.json();
-      setMessages((previous) => [
-        ...previous,
-        { role: "kwonsee", text: answer },
-      ]);
+      setMessages((previous) => [...previous, { role: "kwonsee", text: answer }]);
     } catch {
       setMessages((previous) => [
         ...previous,
@@ -58,45 +60,43 @@ export default function Chat() {
         ref={conversation}
         role="log"
         aria-label="대화 기록"
-        style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowWrap: "anywhere" }}
+        className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]"
       >
-        {messages.map((message, index) => (
-          <article
-            key={index}
-            aria-label={message.role === "나" ? "내 질문" : message.role}
-            style={{
-              marginBlock: message.role === "나" ? "24px 12px" : "0 24px",
-              whiteSpace: "pre-wrap",
-              lineHeight: 1.6,
-              ...(message.role === "나" && {
-                width: "fit-content",
-                maxWidth: "80%",
-                marginLeft: "auto",
-                background: "#edf2f7",
-                borderRadius: 12,
-                padding: "8px 12px",
-              }),
-            }}
-          >
-            {message.role !== "나" && <strong>{message.role}</strong>}
-            <div>{message.text}</div>
-          </article>
-        ))}
-        {sending && <p>kwonsee가 답변을 준비하고 있습니다.</p>}
+        {messages.map((message, index) => {
+          const isMine = message.role === "나";
+          return (
+            <article
+              key={index}
+              aria-label={isMine ? "내 질문" : message.role}
+              className={cn(
+                "whitespace-pre-wrap leading-relaxed",
+                isMine
+                  ? "mb-3 ml-auto mt-6 w-fit max-w-[80%] rounded-xl bg-muted px-3 py-2"
+                  : "mb-6",
+              )}
+            >
+              {!isMine && <strong>{message.role}</strong>}
+              <div>{message.text}</div>
+            </article>
+          );
+        })}
+        {sending && <p className="text-muted-foreground">kwonsee가 답변을 준비하고 있습니다.</p>}
       </section>
-      <form onSubmit={sendQuestion} style={{ display: "flex", alignItems: "center", gap: 8, paddingBlock: 8 }}>
-        <label htmlFor="question">질문</label>
-        <input
+      <form onSubmit={sendQuestion} className="flex items-center gap-2 py-2">
+        <Label htmlFor="question" className="shrink-0">
+          질문
+        </Label>
+        <Input
           id="question"
           placeholder="지구는 몇 번째 행성이야?"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           required
-          style={{ flex: 1, minWidth: 0 }}
+          className="min-w-0 flex-1"
         />
-        <button disabled={sending} type="submit">
+        <Button disabled={sending} type="submit">
           {sending ? "응답 대기 중" : "보내기"}
-        </button>
+        </Button>
       </form>
     </>
   );

@@ -1,9 +1,14 @@
 // 리모콘 내비게이션: 모든 페이지에서 왼쪽에 고정 표시되는 외부 링크 모음
 // 외부 사이트로 이동하는 <a> 링크만 둔다. 데이터 입출력(fetch)은 넣지 않는다.
+"use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Bot, CodeXml, GraduationCap, Home, Mail, Scissors } from "lucide-react";
+import { useMailStore } from "@/stores/mail-store";
 
 const SOCIAL_LINKS = [
   {
@@ -141,11 +146,13 @@ function RemoteMenu({
                 className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
               >
                 {tool.icon ?? (
-                  <img
+                  <Image
                     src={`https://www.google.com/s2/favicons?domain=${tool.domain}&sz=64`}
                     alt=""
+                    width={20}
+                    height={20}
+                    unoptimized
                     className="size-5 rounded"
-                    loading="lazy"
                   />
                 )}
                 <span>{tool.label}</span>
@@ -158,15 +165,9 @@ function RemoteMenu({
   );
 }
 
-export function RemoteNav({
-  onOpenMail,
-  onNavigateHome,
-  isHome,
-}: {
-  onOpenMail: () => void;
-  onNavigateHome: () => void;
-  isHome: boolean;
-}) {
+export function RemoteNav() {
+  const isHome = usePathname() === "/";
+  const openMail = useMailStore((state) => state.setOpen);
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
 
   useEffect(() => {
@@ -192,17 +193,16 @@ export function RemoteNav({
       className="fixed inset-x-3 bottom-3 z-50 flex h-14 flex-row items-center justify-between rounded-3xl border border-border bg-background px-3 shadow-[0_4px_24px_rgba(0,0,0,0.08)] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:top-4 sm:h-auto sm:w-14 sm:flex-col sm:px-0 sm:py-4"
     >
       <nav aria-label="메뉴" className="flex items-center gap-1 sm:flex-col sm:gap-4">
-        <button
-          type="button"
+        <Link
+          href="/"
           aria-label="홈"
           title="홈"
-          onClick={onNavigateHome}
-          className={`inline-flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
+          className={`inline-flex size-8 sm:size-9 items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
             isHome ? "bg-muted text-foreground" : "text-foreground/65"
           }`}
         >
           <Home className="size-5" strokeWidth={1.75} />
-        </button>
+        </Link>
 
         <RemoteMenu
           title="강의실"
@@ -244,7 +244,7 @@ export function RemoteNav({
           type="button"
           aria-label="메일 보내기"
           title="메일 보내기"
-          onClick={onOpenMail}
+          onClick={() => openMail(true)}
           className="inline-flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl text-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
         >
           <Mail className="size-5" strokeWidth={1.75} />

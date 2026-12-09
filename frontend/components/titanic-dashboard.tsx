@@ -1,9 +1,21 @@
 // 타이타닉 생존자 예측 콘텐츠 (실습 프로젝트 01)
 // 통계 카드(제목·값·단위)는 백엔드(GET /titanic/stats) 페이로드로 받는다. 나머지 DUMMY_* 값은 백엔드 연동 시 교체한다.
 
+"use client";
+
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { TitanicIcon } from "@/components/site-header";
+import { TitanicIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { apiGet } from "@/lib/api";
 
 const STEPS = ["1. 데이터 탐색", "2. 전처리", "3. 모델 학습", "4. 생존 예측"];
@@ -24,8 +36,7 @@ const DUMMY_MODELS = [
 
 const DUMMY_PREDICTION = "생존";
 
-const fieldClass =
-  "h-12 w-full rounded-lg border border-foreground/15 bg-transparent px-3 text-base text-foreground outline-none focus:border-foreground/40";
+const fieldClass = "h-12 w-full text-base md:text-base data-[size=default]:h-12";
 
 export function TitanicDashboard() {
   const [activeStep, setActiveStep] = useState(0);
@@ -116,12 +127,11 @@ export function TitanicDashboard() {
                   <span>{model.name}</span>
                   <span>{model.accuracy}%</span>
                 </div>
-                <div className="mt-2 h-2 rounded-full bg-foreground/10">
-                  <div
-                    className="h-2 rounded-full bg-slate-500"
-                    style={{ width: `${model.accuracy}%` }}
-                  />
-                </div>
+                <Progress
+                  value={model.accuracy}
+                  aria-label={`${model.name} 정확도`}
+                  className="mt-2 h-2 bg-foreground/10 [&>[data-slot=progress-indicator]]:bg-slate-500"
+                />
               </li>
             ))}
           </ul>
@@ -134,20 +144,23 @@ export function TitanicDashboard() {
           <h3 className="text-lg font-semibold">나의 생존 가능성 예측</h3>
           <p className="text-sm text-foreground/80">내가 타이타닉에 탑승했다면?</p>
 
-          <label className="mt-1 flex flex-col gap-2 text-sm">
-            성별
-            <span className="relative">
-              <select value={sex} onChange={(e) => setSex(e.target.value)} className={`${fieldClass} appearance-none`}>
-                <option value="female" className="bg-popover">여성</option>
-                <option value="male" className="bg-popover">남성</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-foreground/70" />
-            </span>
-          </label>
+          <div className="mt-1 flex flex-col gap-2">
+            <Label htmlFor="titanic-sex">성별</Label>
+            <Select value={sex} onValueChange={setSex}>
+              <SelectTrigger id="titanic-sex" className={fieldClass}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="female">여성</SelectItem>
+                <SelectItem value="male">남성</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-          <label className="flex flex-col gap-2 text-sm">
-            나이
-            <input
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="titanic-age">나이</Label>
+            <Input
+              id="titanic-age"
               type="number"
               min={0}
               max={100}
@@ -155,29 +168,32 @@ export function TitanicDashboard() {
               onChange={(e) => setAge(e.target.value)}
               className={fieldClass}
             />
-          </label>
+          </div>
 
-          <label className="flex flex-col gap-2 text-sm">
-            객실 등급
-            <span className="relative">
-              <select value={pclass} onChange={(e) => setPclass(e.target.value)} className={`${fieldClass} appearance-none`}>
-                <option value="1" className="bg-popover">1등석</option>
-                <option value="2" className="bg-popover">2등석</option>
-                <option value="3" className="bg-popover">3등석</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-foreground/70" />
-            </span>
-          </label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="titanic-pclass">객실 등급</Label>
+            <Select value={pclass} onValueChange={setPclass}>
+              <SelectTrigger id="titanic-pclass" className={fieldClass}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">1등석</SelectItem>
+                <SelectItem value="2">2등석</SelectItem>
+                <SelectItem value="3">3등석</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* 백엔드 연동 전: 프론트 단독으로 예측 결과를 만들지 않도록 버튼을 비활성화해 둔다. */}
-          <button
+          <Button
             type="submit"
+            variant="secondary"
             disabled
             title="백엔드 연동 후 사용할 수 있습니다"
-            className="mt-2 h-12 rounded-lg bg-secondary text-lg font-medium text-secondary-foreground disabled:cursor-not-allowed"
+            className="mt-2 h-12 text-lg"
           >
             생존 예측하기
-          </button>
+          </Button>
 
           <div className="rounded-lg border border-foreground/15 py-3 text-center">
             <p className="text-sm text-foreground/85">예측 결과 예시</p>

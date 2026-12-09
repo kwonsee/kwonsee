@@ -1,7 +1,13 @@
+// 로그인 폼: 백엔드(/login)가 승인한 경우에만 세션을 저장하고 챗봇으로 이동한다.
+"use client"
+
 import { useState } from "react"
 import type { FormEvent } from "react"
+import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { apiUrl } from "@/lib/api"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
+import { useSessionStore } from "@/stores/session-store"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -15,11 +21,6 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
-type LoginSession = {
-  accessToken: string
-  userId: string
-}
-
 type LoginResponse = {
   ok?: boolean
   access_token?: string
@@ -30,11 +31,9 @@ type LoginResponse = {
   detail?: string
 }
 
-export function LoginForm({
-  className,
-  onLogin,
-  ...props
-}: React.ComponentProps<"div"> & { onLogin?: (session: LoginSession) => void }) {
+export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+  const router = useRouter()
+  const login = useSessionStore((state) => state.login)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -76,7 +75,8 @@ export function LoginForm({
         return
       }
 
-      onLogin?.({ accessToken, userId })
+      login({ accessToken, userId })
+      router.push("/chat")
     } catch {
       setError("백엔드 서버에 연결할 수 없어 로그인에 실패했습니다.")
     } finally {
@@ -169,10 +169,12 @@ export function LoginForm({
             </FieldGroup>
           </form>
           <div className="relative hidden bg-muted md:block">
-            <img
+            <Image
               src="/placeholder.svg"
               alt="Image"
-              className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
+              fill
+              unoptimized
+              className="object-cover dark:brightness-[0.2] dark:grayscale"
             />
           </div>
         </CardContent>

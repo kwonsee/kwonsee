@@ -1,7 +1,6 @@
-/// <reference types="vite/client" />
-// 백엔드 API 주소: 배포에서는 VITE_API_BASE_URL(.env.production / Vercel 환경변수), 로컬에서는 127.0.0.1:8080
+// 백엔드 API 주소: 배포에서는 NEXT_PUBLIC_API_BASE_URL(Vercel 환경변수), 로컬에서는 127.0.0.1:8080
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8080"
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8080"
 ).replace(/\/+$/, "");
 
 export function apiUrl(path: string): string {
