@@ -66,6 +66,7 @@ const DEV_TOOLS: ToolLink[] = [
   { label: "GitHub", href: "https://github.com/", domain: "github.com" },
   { label: "Cloudflare", href: "https://www.cloudflare.com/", domain: "cloudflare.com" },
   { label: "Vercel", href: "https://vercel.com/", domain: "vercel.com" },
+  { label: "Next.js", href: "https://nextjs.org/", domain: "nextjs.org" },
   { label: "Neon", href: "https://neon.com/", domain: "neon.com" },
   { label: "Supabase", href: "https://supabase.com/", domain: "supabase.com" },
   { label: "Docker", href: "https://www.docker.com/", domain: "docker.com" },
