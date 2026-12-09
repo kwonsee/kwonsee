@@ -71,14 +71,14 @@ export function TitanicDashboard() {
         </span>
       </div>
 
-      <nav aria-label="진행 단계" className="grid grid-cols-2 gap-2 py-5 sm:grid-cols-4">
+      <nav aria-label="진행 단계" className="grid grid-cols-2 gap-3 py-5 sm:grid-cols-4">
         {STEPS.map((step, index) => (
           <button
             key={step}
             type="button"
             onClick={() => setActiveStep(index)}
             aria-current={activeStep === index ? "step" : undefined}
-            className={`cursor-pointer text-left text-base transition-colors sm:text-center sm:first:text-left sm:last:text-right ${
+            className={`cursor-pointer text-left text-base transition-colors ${
               activeStep === index ? "font-semibold text-foreground" : "text-foreground/70 hover:text-foreground"
             }`}
           >
