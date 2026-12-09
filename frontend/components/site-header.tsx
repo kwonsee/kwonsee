@@ -94,7 +94,7 @@ export function SiteHeader({
         <button
           type="button"
           onClick={() => onNavigate("saju")}
-          className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md p-2 font-medium sm:gap-2.5 hover:bg-background/80"
+          className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md p-2 font-medium hover:bg-background/80"
         >
           <SajuIcon className="size-4 sm:size-[20pt]" />
           <span>사주</span>
