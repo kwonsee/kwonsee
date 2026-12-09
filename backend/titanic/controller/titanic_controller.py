@@ -9,9 +9,9 @@ service = TitanicService()
 
 
 @router.get("")
-def get_titanic() -> list[dict[str, str]]:
-    # test.csv 전체 행을 그대로 돌려준다.
-    return service.extract_test_data()
+def get_titanic() -> list[dict[str, str | float]]:
+    # test.csv 전체 행에 학습 데이터 생존율(train_survival_rate)을 더해 돌려준다.
+    return service.extract_test_data_with_survival_rate()
 
 
 @router.get("/stats", response_model=list[StatCard])

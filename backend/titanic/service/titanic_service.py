@@ -36,6 +36,21 @@ class TitanicService:
         print(f"[TITANIC] test 데이터 개수: {len(test_data)}")
         return test_data
 
+    def calc_train_survival_rate(self, train_data: list[dict[str, str]]) -> float:
+        # 학습 데이터 생존율(%) = 생존자 수 / 전체 인원 * 100 (소수 첫째 자리까지)
+        survived_count = sum(1 for row in train_data if row["Survived"] == "1")
+        survival_rate = round(survived_count / len(train_data) * 100, 1) if train_data else 0
+        print(f"[TITANIC] 학습 데이터 생존율: {survival_rate}%")
+        return survival_rate
+
+    def extract_test_data_with_survival_rate(self) -> list[dict[str, str | float]]:
+        # test.csv 각 행에 학습 데이터 생존율(train_survival_rate)을 함께 담는다.
+        survival_rate = self.calc_train_survival_rate(self.extract_train_data())
+        test_data = self.extract_test_data()
+        for row in test_data:
+            row["train_survival_rate"] = survival_rate
+        return test_data
+
     def get_stat_cards(self) -> list[StatCard]:
         # 프론트 통계 카드 4개의 값을 계산한다.
         train_data = self.extract_train_data()
@@ -44,7 +59,7 @@ class TitanicService:
         train_count = len(train_data)
         test_count = len(test_data)
         survived_count = sum(1 for row in train_data if row["Survived"] == "1")
-        survival_rate = round(survived_count / train_count * 100, 1) if train_count else 0
+        survival_rate = self.calc_train_survival_rate(train_data)
 
         return [
             StatCard(label="학습 데이터", value=train_count, unit="명"),
