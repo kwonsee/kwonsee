@@ -11,13 +11,15 @@ import { MailDialog } from "@/components/mail-dialog";
 import { RemoteNav } from "@/components/remote-nav";
 import { SiteHeader } from "@/components/site-header";
 import { TitanicDashboard } from "@/components/titanic-dashboard";
+import { SajuPage } from "@/components/saju-page";
 
-type View = "home" | "login" | "chat" | "titanic";
+type View = "home" | "login" | "chat" | "titanic" | "saju";
 
 function getViewFromPath(pathname: string): View {
   if (pathname === "/login") return "login";
   if (pathname === "/chat") return "chat";
   if (pathname === "/titanic") return "titanic";
+  if (pathname === "/saju") return "saju";
   return "home";
 }
 
@@ -72,6 +74,8 @@ function App() {
         </div>
       </main>
     );
+  } else if (view === "saju") {
+    content = <SajuPage />;
   } else if (view === "login" && !isLoggedIn) {
     content = (
       <LoginPage
