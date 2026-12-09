@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { TitanicIcon } from "@/components/site-header";
+import { apiGet } from "@/lib/api";
 
 const STEPS = ["1. 데이터 탐색", "2. 전처리", "3. 모델 학습", "4. 생존 예측"];
 
@@ -35,7 +36,7 @@ export function TitanicDashboard() {
     let ignore = false;
     async function loadStats() {
       try {
-        const response = await fetch("http://127.0.0.1:8080/titanic/stats");
+        const response = await apiGet("/titanic/stats");
         if (!response.ok) throw new Error("요청 실패");
         const payload: StatCard[] = await response.json();
         if (!ignore) setStatCards(payload);

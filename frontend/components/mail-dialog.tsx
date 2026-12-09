@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { Check, Copy, FileText, Mail, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { apiUrl } from "@/lib/api";
 
 const RECIPIENT_EMAIL = "kwonsee.ai@gmail.com";
 const MAX_ATTACHMENTS = 3;
@@ -88,7 +89,7 @@ export function MailDialog({ open, onClose }: MailDialogProps) {
         formData.append("attachments", file);
       }
 
-      const response = await fetch("http://127.0.0.1:8080/mail", {
+      const response = await fetch(apiUrl("/mail"), {
         method: "POST",
         body: formData,
       });

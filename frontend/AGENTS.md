@@ -16,7 +16,7 @@
 ```
 
 ### 필수 준수 및 실패(FAIL) 기준
-- **MUST (입력 경유)**: 로그인·질의·저장·수정·삭제 등 프론트엔드의 모든 입력 데이터는 `http://127.0.0.1:8080/*` 백엔드 엔드포인트로만 전송한다.
+- **MUST (입력 경유)**: 로그인·질의·저장·수정·삭제 등 프론트엔드의 모든 입력 데이터는 백엔드 엔드포인트로만 전송한다. 백엔드 주소는 `lib/api.ts`(`apiUrl`/`apiGet`)에서만 정하며, 배포에서는 `VITE_API_BASE_URL`, 로컬에서는 `http://127.0.0.1:8080`을 쓴다. 컴포넌트에 주소를 하드코딩하지 않는다.
 - **MUST (출력 경유)**: 화면 출력 및 상태 전환(예: 로그인 성공 후 채팅 진입)은 백엔드가 반환한 검증 응답(`response.ok === true` 및 백엔드 발급 `access_token`·`user.id` 등 명시적 성공 데이터)을 통해서만 허용한다.
 - **FAIL 조건 (백엔드 미경유 시 무조건 실패)**:
   1. 백엔드 서버 미연결, 타임아웃, `4xx`/`5xx` 또는 유효한 백엔드 성공 응답이 없는 경우 → **반드시 실패 상태를 유지하고 성공 화면/출력을 차단한다.**
@@ -74,8 +74,8 @@ $supabaseHits = Select-String -Path $files -Pattern "supabase" -SimpleMatch | Wh
 }
 if ($supabaseHits) { Write-Error "FAIL: 프론트엔드 내 Supabase 직접 참조 발견"; $supabaseHits; exit 1 }
 
-# 2) 백엔드 미경유 fetch 검사 (http://127.0.0.1:8080/ 외의 fetch가 있으면 FAIL)
-$badFetch = Select-String -Path $files -Pattern "fetch\(" | Where-Object { $_.Line -notmatch "http://127\.0\.0\.1:8080/" }
+# 2) 백엔드 미경유 fetch 검사 (lib/api.ts 의 apiUrl() 을 거치지 않는 fetch가 있으면 FAIL)
+$badFetch = Select-String -Path $files -Pattern "fetch\(" | Where-Object { $_.Line -notmatch "fetch\(apiUrl\(" }
 if ($badFetch) { Write-Error "FAIL: 백엔드를 거치지 않는 fetch 발견"; $badFetch; exit 1 }
 
 # 3) TypeScript 타입 체크 및 Vite 프로덕션 빌드 (실패 시 FAIL)
@@ -87,5 +87,5 @@ if ($LASTEXITCODE -ne 0) { Write-Error "FAIL: 빌드 또는 타입 체크 실패
 - [ ] 프론트엔드 입력 → `http://127.0.0.1:8080/*` 백엔드 경유 확인
 - [ ] 백엔드 응답 → 프론트엔드 출력 경유 확인 (미연결·오류·미승인 시 반드시 실패 처리)
 - [ ] `supabase` 직접 참조 `0`건 확인 (`components/remote-nav.tsx`의 홈페이지 링크 1줄만 예외, `FAIL` 시 중단)
-- [ ] 백엔드 외 `fetch(` 호출 `0`건 확인 (`FAIL` 시 중단)
+- [ ] `apiUrl()`을 거치지 않는 `fetch(` 호출 `0`건 확인 (`FAIL` 시 중단)
 - [ ] `npm run build` (`tsc --noEmit && vite build`) 통과 확인

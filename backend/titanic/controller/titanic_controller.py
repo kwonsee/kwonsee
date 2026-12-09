@@ -9,8 +9,9 @@ service = TitanicService()
 
 
 @router.get("")
-async def get_titanic():
-    return {"message": "Hello, Titanic!"}
+def get_titanic() -> list[dict[str, str]]:
+    # test.csv 전체 행을 그대로 돌려준다.
+    return service.extract_test_data()
 
 
 @router.get("/stats", response_model=list[StatCard])

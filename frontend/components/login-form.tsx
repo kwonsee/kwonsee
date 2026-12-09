@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
+import { apiUrl } from "@/lib/api"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -48,7 +49,7 @@ export function LoginForm({
     setLoading(true)
 
     try {
-      const response = await fetch("http://127.0.0.1:8080/login", {
+      const response = await fetch(apiUrl("/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: trimmedEmail, password }),
