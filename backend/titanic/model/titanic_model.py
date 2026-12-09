@@ -1,6 +1,10 @@
 # 타이타닉 모델: 프론트로 보내는 페이로드(응답) 형식을 정의한다.
 from pydantic import BaseModel
 
+class TitanicModel:
+    def __init__(self):
+     pass
+
 
 class StatCard(BaseModel):
     label: str           # 카드 제목 (예: 학습 데이터)
