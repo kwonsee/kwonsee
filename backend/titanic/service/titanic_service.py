@@ -8,7 +8,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.append(str(BACKEND_DIR))
 
-from titanic.model.titanic_model import StatCard  # noqa: E402
+from titanic.model.titanic_model import TestPassenger, TitanicSummary  # noqa: E402
 
 DATA_DIR = BACKEND_DIR / "titanic" / "data"
 TRAIN_CSV = DATA_DIR / "train.csv"
@@ -43,30 +43,41 @@ class TitanicService:
         print(f"[TITANIC] 학습 데이터 생존율: {survival_rate}%")
         return survival_rate
 
-    def extract_test_data_with_survival_rate(self) -> list[dict[str, str | float]]:
-        # test.csv 각 행에 학습 데이터 생존율(train_survival_rate)을 함께 담는다.
+    def extract_test_data_with_survival_rate(self) -> list[TestPassenger]:
+        # test.csv 각 행을 snake_case 영문 키로 바꾸고, 학습 데이터 생존율(train_survival_rate)을 함께 담는다.
         survival_rate = self.calc_train_survival_rate(self.extract_train_data())
-        test_data = self.extract_test_data()
-        for row in test_data:
-            row["train_survival_rate"] = survival_rate
-        return test_data
+        return [
+            self.to_test_passenger(row, survival_rate) for row in self.extract_test_data()
+        ]
 
-    def get_stat_cards(self) -> list[StatCard]:
-        # 프론트 통계 카드 4개의 값을 계산한다.
+    def to_test_passenger(self, row: dict[str, str], survival_rate: float) -> TestPassenger:
+        # CSV 열 이름(PascalCase)을 API 필드명(snake_case)으로 매핑하고, 빈 값은 None으로 바꾼다.
+        return TestPassenger(
+            passenger_id=int(row["PassengerId"]),
+            pclass=int(row["Pclass"]),
+            name=row["Name"],
+            sex=row["Sex"],
+            age=float(row["Age"]) if row["Age"] else None,
+            sib_sp=int(row["SibSp"]),
+            parch=int(row["Parch"]),
+            ticket=row["Ticket"],
+            fare=float(row["Fare"]) if row["Fare"] else None,
+            cabin=row["Cabin"] or None,
+            embarked=row["Embarked"] or None,
+            train_survival_rate=survival_rate,
+        )
+
+    def get_summary(self) -> TitanicSummary:
+        # 프론트 통계 카드 4개의 값을 영문 키로 계산한다. (키는 프론트 DATA_SUMMARY 의 key 와 일치)
         train_data = self.extract_train_data()
         test_data = self.extract_test_data()
 
-        train_count = len(train_data)
-        test_count = len(test_data)
-        survived_count = sum(1 for row in train_data if row["Survived"] == "1")
-        survival_rate = self.calc_train_survival_rate(train_data)
-
-        return [
-            StatCard(label="학습 데이터", value=train_count, unit="명"),
-            StatCard(label="테스트 데이터", value=test_count, unit="명"),
-            StatCard(label="학습 데이터 생존자", value=survived_count, unit="명"),
-            StatCard(label="학습 데이터 생존율", value=survival_rate, unit="%"),
-        ]
+        return TitanicSummary(
+            train_count=len(train_data),
+            test_count=len(test_data),
+            survivor_count=sum(1 for row in train_data if row["Survived"] == "1"),
+            survival_rate=self.calc_train_survival_rate(train_data),
+        )
 
 
 if __name__ == "__main__":

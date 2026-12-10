@@ -1,5 +1,5 @@
 // 타이타닉 생존자 예측 콘텐츠 (실습 프로젝트 01)
-// 통계 카드(제목·값·단위)는 백엔드(GET /titanic/stats) 페이로드로 받는다. 나머지 DUMMY_* 값은 백엔드 연동 시 교체한다.
+// 통계 카드 값은 백엔드(GET /titanic/stats) 페이로드의 영문 키로 받고, 제목·단위는 DATA_SUMMARY 로 표시한다. 나머지 DUMMY_* 값은 백엔드 연동 시 교체한다.
 
 "use client";
 
@@ -20,12 +20,16 @@ import { apiGet } from "@/lib/api";
 
 const STEPS = ["1. 데이터 탐색", "2. 전처리", "3. 모델 학습", "4. 생존 예측"];
 
-// 백엔드 페이로드 형식 (backend/titanic/model/titanic_model.py 의 StatCard)
-type StatCard = {
-  label: string;
-  value: number;
-  unit: string;
-};
+// 통계 카드 표시 정보: key 는 백엔드 페이로드(backend/titanic/model/titanic_model.py 의 TitanicSummary) 영문 키와 같아야 한다.
+const DATA_SUMMARY = [
+  { label: "학습 데이터", key: "train_count", unit: "명" },
+  { label: "테스트 데이터", key: "test_count", unit: "명" },
+  { label: "학습 데이터 생존자", key: "survivor_count", unit: "명" },
+  { label: "학습 데이터 생존율", key: "survival_rate", unit: "%" },
+] as const;
+
+// 백엔드 페이로드 형식 (GET /titanic/stats)
+type TitanicSummary = Record<(typeof DATA_SUMMARY)[number]["key"], number>;
 
 const DUMMY_MODELS = [
   { name: "Logistic Regression", accuracy: 79 },
@@ -40,7 +44,7 @@ const fieldClass = "h-12 w-full text-base md:text-base data-[size=default]:h-12"
 
 export function TitanicDashboard() {
   const [activeStep, setActiveStep] = useState(0);
-  const [statCards, setStatCards] = useState<StatCard[]>([]);
+  const [summary, setSummary] = useState<TitanicSummary | null>(null);
   const [statsError, setStatsError] = useState(false);
 
   useEffect(() => {
@@ -49,8 +53,8 @@ export function TitanicDashboard() {
       try {
         const response = await apiGet("/titanic/stats");
         if (!response.ok) throw new Error("요청 실패");
-        const payload: StatCard[] = await response.json();
-        if (!ignore) setStatCards(payload);
+        const payload: TitanicSummary = await response.json();
+        if (!ignore) setSummary(payload);
       } catch {
         if (!ignore) setStatsError(true);
       }
@@ -99,15 +103,16 @@ export function TitanicDashboard() {
       </nav>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {statCards.map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-foreground/15 p-3">
-            <p className="text-sm text-foreground/85">{stat.label}</p>
-            <p className="mt-2 text-xl font-bold">
-              {stat.value}
-              {stat.unit}
-            </p>
-          </div>
-        ))}
+        {summary &&
+          DATA_SUMMARY.map((item) => (
+            <div key={item.key} className="rounded-xl border border-foreground/15 p-3">
+              <p className="text-sm text-foreground/85">{item.label}</p>
+              <p className="mt-2 text-xl font-bold">
+                {summary[item.key]}
+                {item.unit}
+              </p>
+            </div>
+          ))}
       </div>
       {statsError && (
         <p role="alert" className="mt-2 text-sm text-red-500">
