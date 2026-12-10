@@ -8,7 +8,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.append(str(BACKEND_DIR))
 
-from titanic.model.titanic_model import TestPassenger, TitanicSummary  # noqa: E402
+from titanic.model.titanic_model import TestPassenger, TitanicSummary
 
 DATA_DIR = BACKEND_DIR / "titanic" / "data"
 TRAIN_CSV = DATA_DIR / "train.csv"
