@@ -91,7 +91,7 @@ if ($LASTEXITCODE -ne 0) { Write-Error "FAIL: 빌드 또는 타입 체크 실패
 - [ ] 백엔드 응답 → 프론트엔드 출력 경유 확인 (미연결·오류·미승인 시 반드시 실패 처리)
 - [ ] `supabase` 직접 참조 `0`건 확인 (`components/remote-nav.tsx`의 홈페이지 링크 1줄만 예외, `FAIL` 시 중단)
 - [ ] `apiUrl()`을 거치지 않는 `fetch(` 호출 `0`건 확인 (`FAIL` 시 중단)
-- [ ] `npm run build` (`tsc --noEmit && next build`) 통과 확인
+- [ ] `npm run build` (`next build`, 타입 검사 포함) 통과 확인
 
 <!-- BEGIN:nextjs-agent-rules -->
 

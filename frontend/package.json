@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 5173",
-    "build": "tsc --noEmit && next build",
+    "build": "next build",
     "start": "next start -H 127.0.0.1 -p 5173",
     "lint": "eslint"
   },
