@@ -52,6 +52,8 @@ API 계약 명시: API의 요청 및 응답 구조는 Pydantic 모델과 TypeScr
 
 임의 매핑 금지: 기존 API 필드명을 임의로 변경하거나 중복 필드를 생성하지 않는다. 매핑 구조 변경이 필요한 경우 관련 Service, Pydantic 모델, TypeScript 타입을 일관되게 수정한다.
 
+FastAPI 변수명 규칙: FastAPI(`backend/`) 코드의 변수명은 snake_case로 표기한다.
+
 ---
 
 ## 2. 카파시 코딩 에이전트 4대 원칙 (Karpathy Harness)
