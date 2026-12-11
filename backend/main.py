@@ -1,16 +1,16 @@
 # 메인 파이썬
-from datetime import datetime
-from email.message import EmailMessage
 import mimetypes
 import os
-from pathlib import Path
 import re
 import smtplib
+from datetime import datetime
+from email.message import EmailMessage
+from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-import httpx
 from pydantic import BaseModel
 
 from titanic.controller.titanic_controller import router as titanic_router

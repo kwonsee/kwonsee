@@ -1,0 +1,4 @@
+# ruff 린트 설정 (backend)
+[lint]
+# B008: FastAPI는 File()·Depends() 등을 인자 기본값에서 호출하는 것이 정상 사용법이라 제외한다.
+extend-ignore = ["B008"]

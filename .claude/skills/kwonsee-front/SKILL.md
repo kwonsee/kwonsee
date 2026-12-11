@@ -1,6 +1,6 @@
 ---
 name: kwonsee-front
-description: '프런트엔드에 푸시하는 명령어'
+description: '프론트엔드에 푸시하는 명령어'
 disable-model-invocation: true
 ---
 
