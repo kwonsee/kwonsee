@@ -3,7 +3,7 @@
 import csv
 from pathlib import Path
 
-from titanic.model.titanic_model import TestPassenger, TitanicSummary
+from titanic.model.titanic_model import TestPassenger, TitanicSummary, TrainPassenger
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "titanic" / "data"
@@ -61,6 +61,27 @@ class TitanicService:
             cabin=row["Cabin"] or None,
             embarked=row["Embarked"] or None,
             train_survival_rate=survival_rate,
+        )
+
+    def extract_train_passengers(self) -> list[TrainPassenger]:
+        # train.csv 각 행을 snake_case 영문 키로 바꿔 돌려준다.
+        return [self.to_train_passenger(row) for row in self.extract_train_data()]
+
+    def to_train_passenger(self, row: dict[str, str]) -> TrainPassenger:
+        # CSV 열 이름(PascalCase)을 API 필드명(snake_case)으로 매핑하고, 빈 값은 None으로 바꾼다.
+        return TrainPassenger(
+            passenger_id=int(row["PassengerId"]),
+            survived=int(row["Survived"]),
+            pclass=int(row["Pclass"]),
+            name=row["Name"],
+            sex=row["Sex"],
+            age=float(row["Age"]) if row["Age"] else None,
+            sib_sp=int(row["SibSp"]),
+            parch=int(row["Parch"]),
+            ticket=row["Ticket"],
+            fare=float(row["Fare"]) if row["Fare"] else None,
+            cabin=row["Cabin"] or None,
+            embarked=row["Embarked"] or None,
         )
 
     def get_summary(self) -> TitanicSummary:
