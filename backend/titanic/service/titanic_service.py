@@ -1,15 +1,11 @@
 # 타이타닉 서비스: CSV 데이터를 읽고 통계 카드 값을 계산한다 (비즈니스 로직).
+# 직접 실행할 때는 backend 폴더에서: python -m titanic.service.titanic_service
 import csv
-import sys
 from pathlib import Path
-
-# 이 파일을 직접 실행(python titanic_service.py)할 때도 titanic 패키지를 찾도록 backend 폴더를 경로에 추가
-BACKEND_DIR = Path(__file__).resolve().parents[2]
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.append(str(BACKEND_DIR))
 
 from titanic.model.titanic_model import TestPassenger, TitanicSummary
 
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "titanic" / "data"
 TRAIN_CSV = DATA_DIR / "train.csv"
 TEST_CSV = DATA_DIR / "test.csv"
