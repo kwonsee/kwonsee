@@ -3,6 +3,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { TitanicIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -22,10 +23,10 @@ const STEPS = ["1. 데이터 탐색", "2. 전처리", "3. 모델 학습", "4. �
 
 // 통계 카드 표시 정보: key 는 백엔드 페이로드(backend/titanic/model/titanic_model.py 의 TitanicSummary) 영문 키와 같아야 한다.
 const DATA_SUMMARY = [
-  { label: "학습 데이터", key: "train_count", unit: "명" },
-  { label: "테스트 데이터", key: "test_count", unit: "명" },
-  { label: "학습 데이터 생존자", key: "survivor_count", unit: "명" },
-  { label: "학습 데이터 생존율", key: "survival_rate", unit: "%" },
+  { label: "학습 데이터", key: "train_count", unit: "명", href: "/titanic/train" },
+  { label: "테스트 데이터", key: "test_count", unit: "명", href: "/titanic/test" },
+  { label: "학습 데이터 생존자", key: "survivor_count", unit: "명", href: "/titanic/survivors" },
+  { label: "학습 데이터 생존율", key: "survival_rate", unit: "%", href: null },
 ] as const;
 
 // 백엔드 페이로드 형식 (GET /titanic/stats)
@@ -108,8 +109,17 @@ export function TitanicDashboard() {
             <div key={item.key} className="rounded-xl border border-foreground/15 p-3">
               <p className="text-sm text-foreground/85">{item.label}</p>
               <p className="mt-2 text-xl font-bold">
-                {summary[item.key]}
-                {item.unit}
+                {item.href ? (
+                  <Link href={item.href} className="hover:underline">
+                    {summary[item.key]}
+                    {item.unit}
+                  </Link>
+                ) : (
+                  <>
+                    {summary[item.key]}
+                    {item.unit}
+                  </>
+                )}
               </p>
             </div>
           ))}
