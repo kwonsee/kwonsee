@@ -6,7 +6,7 @@ import heroImage from "@/public/titanic-hero.png";
 
 export default function TitanicPage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col pb-10 pl-4 pr-4 pt-2 sm:pl-24 sm:pr-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col pb-10 pl-4 pr-4 pt-2 sm:px-6">
       <section aria-label="타이타닉 히어로" className="overflow-hidden rounded-2xl bg-black">
         <Image
           src={heroImage}

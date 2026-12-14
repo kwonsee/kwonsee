@@ -6,3 +6,5 @@ python-multipart
 scikit-learn
 pandas
 seaborn
+openpyxl
+xlrd

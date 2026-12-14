@@ -3,9 +3,11 @@
 
 "use client";
 
+import { ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { TitanicIcon } from "@/components/icons";
+import { TitanicFeatureTable } from "@/components/titanic-feature-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +25,7 @@ const STEPS = ["1. 데이터 탐색", "2. 전처리", "3. 모델 학습", "4. �
 
 // 통계 카드 표시 정보: key 는 백엔드 페이로드(backend/titanic/model/titanic_model.py 의 TitanicSummary) 영문 키와 같아야 한다.
 const DATA_SUMMARY = [
-  { label: "학습 데이터", key: "train_count", unit: "명", href: "/titanic/train" },
+  { label: "학습 데이터", key: "train_count", unit: "명", href: null },
   { label: "테스트 데이터", key: "test_count", unit: "명", href: "/titanic/test" },
   { label: "학습 데이터 생존자", key: "survivor_count", unit: "명", href: "/titanic/survivors" },
   { label: "학습 데이터 생존율", key: "survival_rate", unit: "%", href: null },
@@ -47,6 +49,7 @@ export function TitanicDashboard() {
   const [activeStep, setActiveStep] = useState(0);
   const [summary, setSummary] = useState<TitanicSummary | null>(null);
   const [statsError, setStatsError] = useState(false);
+  const [showFeatures, setShowFeatures] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -105,7 +108,26 @@ export function TitanicDashboard() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {summary &&
-          DATA_SUMMARY.map((item) => (
+          DATA_SUMMARY.map((item) =>
+            item.key === "train_count" ? (
+              // 학습 데이터 카드는 누르면 아래에 피처 엔지니어링 테이블을 펼친다.
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setShowFeatures((prev) => !prev)}
+                aria-expanded={showFeatures}
+                className="cursor-pointer rounded-xl border border-foreground/15 p-3 text-left hover:bg-foreground/5"
+              >
+                <span className="flex items-center justify-between text-sm text-foreground/85">
+                  {item.label}
+                  <ChevronDownIcon className={`size-4 transition-transform ${showFeatures ? "rotate-180" : ""}`} />
+                </span>
+                <span className="mt-2 block text-xl font-bold">
+                  {summary[item.key]}
+                  {item.unit}
+                </span>
+              </button>
+            ) : (
             <div key={item.key} className="rounded-xl border border-foreground/15 p-3">
               <p className="text-sm text-foreground/85">{item.label}</p>
               <p className="mt-2 text-xl font-bold">
@@ -122,13 +144,15 @@ export function TitanicDashboard() {
                 )}
               </p>
             </div>
-          ))}
+            ),
+          )}
       </div>
       {statsError && (
         <p role="alert" className="mt-2 text-sm text-red-500">
           백엔드에 연결할 수 없어 통계를 불러오지 못했습니다.
         </p>
       )}
+      {showFeatures && <TitanicFeatureTable />}
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-foreground/15 p-4">

@@ -21,7 +21,7 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col px-3 pb-2 sm:pl-24">
+    <main className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col px-3 pb-2">
       <h1 className="my-4 text-2xl font-bold">kwonsee</h1>
       <Chat />
     </main>
