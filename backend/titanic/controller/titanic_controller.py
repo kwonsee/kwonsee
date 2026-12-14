@@ -1,7 +1,7 @@
 # 타이타닉 컨트롤러: /titanic 주소로 들어온 요청을 받아 서비스 결과를 페이로드로 돌려준다.
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
-from titanic.model.titanic_model import TitanicSummary
+from titanic.model.titanic_model import FeatureProfile, PreprocessRequest, PreprocessResult, TitanicSummary
 from titanic.service.titanic_service import TitanicService
 
 router = APIRouter(prefix="/titanic")
@@ -16,6 +16,19 @@ def get_titanic() -> dict[str, int | float]:
 @router.get("/stats", response_model=TitanicSummary)
 def get_titanic_stats() -> TitanicSummary:
     return service.get_summary()
+
+
+@router.get("/features", response_model=list[FeatureProfile])
+def get_feature_profiles() -> list[FeatureProfile]:
+    return service.get_feature_profiles()
+
+
+@router.post("/preprocess", response_model=PreprocessResult)
+def preprocess(data: PreprocessRequest) -> PreprocessResult:
+    try:
+        return service.preprocess(data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.get("/train")
