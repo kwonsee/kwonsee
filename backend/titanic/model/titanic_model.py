@@ -78,7 +78,12 @@ class PreprocessRequest(BaseModel):
 
 class PreprocessResult(BaseModel):
     # 전처리 결과 표: columns 순서대로 rows 의 키가 들어 있다
+    original_row_count: int                          # 전처리 전 행 수
     row_count: int                                   # 전처리 후 행 수
     dropped_row_count: int                           # 결측 행 삭제로 빠진 행 수
+    selected_feature_count: int                      # 사용한 피처 수 (정답 컬럼 제외, 파생 피처 포함)
+    excluded_feature_count: int                      # 체크를 해제한 원본 피처 수 (정답 컬럼 제외)
+    filled_missing_count: int                        # 대체(fill_*)로 채운 결측값 수
+    changed_row_indexes: list[int]                   # 처리 방법 때문에 원본 열 값이 바뀐 행의 rows 위치
     columns: list[str]                               # 결과 열 이름 (FeatureProfile.name)
     rows: list[dict[str, int | float | str | None]]  # 결과 행

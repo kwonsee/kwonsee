@@ -228,13 +228,32 @@ class TitanicService:
             passengers = [p for p in passengers if p.embarked is not None]
 
         columns = ["survived"] + [name for name in specs if name in treatments]
+        # 처리 방법으로 값이 바뀔 수 있는 원본 열 (체크한 것만)
+        treated_columns = [name for name, spec in specs.items() if name in treatments and spec[5] and name in TrainPassenger.model_fields]
         rows = []
-        for p in passengers:
+        changed_row_indexes = []
+        filled_missing_count = 0
+        for index, p in enumerate(passengers):
             values = self.to_feature_values(p, treatments, stats)
             rows.append({column: values[column] for column in columns})
+            if any(values[column] != getattr(p, column) for column in treated_columns):
+                changed_row_indexes.append(index)
+            filled_missing_count += sum(
+                1
+                for column in treated_columns
+                if (treatments[column] or "").startswith("fill_") and getattr(p, column) is None
+            )
+        excluded_feature_count = sum(
+            1 for spec in FEATURE_SPECS if spec[0] != "survived" and spec[0] not in treatments
+        )
         return PreprocessResult(
+            original_row_count=total,
             row_count=len(rows),
             dropped_row_count=total - len(rows),
+            selected_feature_count=len(treatments),
+            excluded_feature_count=excluded_feature_count,
+            filled_missing_count=filled_missing_count,
+            changed_row_indexes=changed_row_indexes,
             columns=columns,
             rows=rows,
         )

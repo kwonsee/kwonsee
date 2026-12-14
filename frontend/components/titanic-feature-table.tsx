@@ -75,8 +75,13 @@ const DERIVED_METHOD_LABELS: Record<string, string> = {
 
 // 백엔드 페이로드 형식 (backend/titanic/model/titanic_model.py 의 PreprocessResult)
 type PreprocessResult = {
+  original_row_count: number;
   row_count: number;
   dropped_row_count: number;
+  selected_feature_count: number;
+  excluded_feature_count: number;
+  filled_missing_count: number;
+  changed_row_indexes: number[];
   columns: string[];
   rows: Record<string, number | string | null>[];
 };
@@ -107,6 +112,8 @@ const TREATMENT_LABELS: Record<string, string> = {
   label_encode: "라벨 인코딩",
 };
 
+const PAGE_SIZE = 20;
+
 const SCALE_HELP = [
   "명목(Nominal): 이름표 역할만 합니다. 예) 성별, 승선항",
   "서열(Ordinal): 순서는 있지만 간격은 같지 않습니다. 예) 객실 등급",
@@ -124,6 +131,10 @@ export function TitanicFeatureTable() {
   const [result, setResult] = useState<PreprocessResult | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
+  // 전처리를 적용하면 02 규칙 테이블을 한 줄 요약으로 접는다 ('규칙 수정'으로 다시 연다)
+  const [editing, setEditing] = useState(true);
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -166,6 +177,28 @@ export function TitanicFeatureTable() {
     setUsed(Object.fromEntries(features.map((f) => [f.name, f.recommended])));
 
   const isVisible = (f: FeatureProfile) => f.is_target || !hideExcluded || used[f.name];
+  const featureLabel = (name: string) => {
+    const profile = features.find((f) => f.name === name);
+    return `${FEATURE_LABELS[name] ?? name}(${profile?.source_column ?? name})`;
+  };
+
+  // 접힌 02 영역에 보여 줄 적용 규칙 요약 (유지가 아닌 처리 방법·추가한 파생 피처·제외한 피처)
+  const ruleSummary = [
+    ...originals
+      .filter((f) => used[f.name] && treatments[f.name] && treatments[f.name] !== "keep")
+      .map((f) => `${FEATURE_LABELS[f.name] ?? f.name}: ${TREATMENT_LABELS[treatments[f.name]] ?? treatments[f.name]}`),
+    ...(derivedSelectedCount > 0 ? [`파생 피처 ${derivedSelectedCount}개 추가`] : []),
+    ...(excludedCount > 0 ? [`${excludedCount}개 피처 제외`] : []),
+  ].join(" · ") || "모든 피처 유지";
+
+  // 결과 표: '변경된 행만'이면 백엔드가 알려 준 행만 보이고, 20행씩 나눠 보여 준다 (화면 표시용)
+  const visibleRows = result
+    ? onlyChanged
+      ? result.changed_row_indexes.map((index) => result.rows[index])
+      : result.rows
+    : [];
+  const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
+  const pageRows = visibleRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   // 체크한 피처와 고른 처리 방법을 백엔드로 보내고, 백엔드가 돌려준 전처리 결과만 표시한다.
   async function applyPreprocess() {
@@ -187,6 +220,9 @@ export function TitanicFeatureTable() {
       }
       const payload: PreprocessResult = await response.json();
       setResult(payload);
+      setOnlyChanged(false);
+      setPage(0);
+      setEditing(false);
     } catch (error) {
       setResult(null);
       setApplyError(error instanceof Error ? error.message : "전처리 요청에 실패했습니다.");
@@ -261,6 +297,15 @@ export function TitanicFeatureTable() {
   return (
     <div className="mt-6">
       <h3 className="text-lg font-semibold">02 데이터 진단 및 전처리</h3>
+      {!editing && result ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-y border-foreground/15 py-3">
+          <p className="text-sm text-foreground/85">{ruleSummary}</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+            규칙 수정
+          </Button>
+        </div>
+      ) : (
+      <>
       <p className="mt-1 text-sm text-foreground/80">
         검색 조건과 관계없이 train.csv 전체를 사용합니다. 나이와 운임은 결측값을 뺀 값 중 Q1 − 1.5 × IQR 미만 또는
         Q3 + 1.5 × IQR 초과를 이상치 후보로 표시합니다. IQR은 3사분위수와 1사분위수의 차이입니다.
@@ -366,37 +411,116 @@ export function TitanicFeatureTable() {
               {applyError}
             </p>
           )}
-
-          {result && (
-            <div className="mt-4">
-              <p className="text-sm font-semibold">
-                전처리 결과 · {result.row_count}행
-                {result.dropped_row_count > 0 && ` (결측 행 ${result.dropped_row_count}개 삭제)`} · 열{" "}
-                {result.columns.length}개
-              </p>
-              <div className="mt-2 max-h-96 overflow-auto rounded-xl border border-foreground/15">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {result.columns.map((column) => (
-                        <TableHead key={column}>{FEATURE_LABELS[column] ?? column}</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.rows.map((row, index) => (
-                      <TableRow key={index}>
-                        {result.columns.map((column) => (
-                          <TableCell key={column}>{row[column] ?? "—"}</TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          )}
         </>
+      )}
+      </>
+      )}
+
+      {result && (
+        <div className="mt-6">
+          <h3 className="text-lg font-semibold">03 전처리 결과</h3>
+          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[
+              { label: "처리 전", value: `${result.original_row_count}명` },
+              { label: "처리 후", value: `${result.row_count}명` },
+              { label: "선택 피처", value: `${result.selected_feature_count}개` },
+              { label: "제외 피처", value: `${result.excluded_feature_count}개` },
+            ].map((card) => (
+              <div key={card.label} className="rounded-xl border border-foreground/15 p-3">
+                <p className="text-sm text-foreground/85">{card.label}</p>
+                <p className="mt-2 text-xl font-bold">{card.value}</p>
+              </div>
+            ))}
+          </div>
+
+          <details className="mt-3 rounded-xl border border-foreground/15 p-3 text-sm">
+            <summary className="cursor-pointer">피처별 분석 척도 · 객실 등급은 서열척도로 적용</summary>
+            <ul className="mt-2 grid gap-1 text-foreground/80 sm:grid-cols-2">
+              {result.columns.map((column) => {
+                const profile = features.find((f) => f.name === column);
+                return (
+                  <li key={column}>
+                    {featureLabel(column)}: {profile ? `${SCALE_LABELS[profile.scale].label}척도` : "—"}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+
+          <p className="mt-3 text-sm text-foreground/70">
+            채운 결측값 {result.filled_missing_count}건
+            {result.dropped_row_count > 0 && ` · 삭제한 행 ${result.dropped_row_count}건`}
+          </p>
+
+          <div className="mt-3 flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={onlyChanged ? "outline" : "default"}
+              onClick={() => {
+                setOnlyChanged(false);
+                setPage(0);
+              }}
+            >
+              전체 결과
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={onlyChanged ? "default" : "outline"}
+              onClick={() => {
+                setOnlyChanged(true);
+                setPage(0);
+              }}
+            >
+              변경된 행만
+            </Button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p>
+              {visibleRows.length}명 · {page + 1} / {pageCount} 페이지
+            </p>
+            <p className="text-foreground/60">↔ 좌우로 스크롤해 모든 열을 확인하세요.</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                이전
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= pageCount - 1}
+                onClick={() => setPage(page + 1)}
+              >
+                다음
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-2 rounded-xl border border-foreground/15">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {result.columns.map((column) => (
+                    <TableHead key={column}>{featureLabel(column)}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pageRows.map((row, index) => (
+                  <TableRow key={page * PAGE_SIZE + index}>
+                    {result.columns.map((column) => (
+                      <TableCell key={column} className={column === "name" ? "min-w-48 whitespace-normal" : undefined}>
+                        {row[column] ?? <span className="text-foreground/50">결측</span>}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
       )}
     </div>
   );
