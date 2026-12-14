@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 pb-10 pl-4 pr-4 pt-2 sm:pl-24 sm:pr-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 pb-10 pl-4 pr-4 pt-2 sm:px-6">
       <div className="mx-auto flex w-full max-w-md items-center gap-2 rounded-full border border-foreground/80 px-4 py-1.5">
         <Search className="size-4 shrink-0 text-foreground/70" strokeWidth={2} />
         <Input

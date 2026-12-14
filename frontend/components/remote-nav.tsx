@@ -1,13 +1,10 @@
-// 리모콘 내비게이션: 모든 페이지에서 왼쪽에 고정 표시되는 외부 링크 모음
+// 리모콘 풋터: 모든 페이지 맨 아래에 표시되는 외부 링크 모음 (브랜드 · 소셜 · 강의실 · 개발 도구 · AI 도구)
 // 외부 사이트로 이동하는 <a> 링크만 둔다. 데이터 입출력(fetch)은 넣지 않는다.
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Bot, CodeXml, GraduationCap, Home, Mail, Scissors } from "lucide-react";
+import { Bot, Home, Mail, Scissors } from "lucide-react";
 import { useMailStore } from "@/stores/mail-store";
 
 const SOCIAL_LINKS = [
@@ -92,164 +89,82 @@ const CLASS_LINKS: ToolLink[] = [
   },
 ];
 
-type MenuKey = "class" | "ai" | "dev";
+const LINK_GROUPS: { title: string; links: ToolLink[] }[] = [
+  { title: "강의실", links: CLASS_LINKS },
+  { title: "개발 도구", links: DEV_TOOLS },
+  { title: "AI 도구", links: AI_TOOLS },
+];
 
-function RemoteMenu({
-  title,
-  icon,
-  links,
-  open,
-  onOpenChange,
-}: {
-  title: string;
-  icon: ReactNode;
-  links: ToolLink[];
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export function RemoteFooter() {
+  const openMail = useMailStore((state) => state.setOpen);
+
   return (
-    <div
-      className="relative"
-      onMouseEnter={() => onOpenChange(true)}
-      onMouseLeave={() => onOpenChange(false)}
-    >
-      <button
-        type="button"
-        aria-label={title}
-        title={title}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => onOpenChange(!open)}
-        className={`inline-flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
-          open ? "bg-muted text-foreground ring-1 ring-foreground/40" : "text-foreground/65"
-        }`}
-      >
-        {icon}
-      </button>
+    <footer aria-label="리모콘" className="mt-auto border-t border-border bg-muted/40">
+      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 md:grid-cols-4">
+        <div className="flex flex-col gap-4">
+          <span className="inline-flex items-center gap-2">
+            <Home className="size-6" strokeWidth={2.75} />
+            <span className="text-xl font-bold tracking-tight">kwonsee</span>
+          </span>
 
-      {open && (
-        <div className="absolute bottom-full left-0 pb-3 sm:bottom-auto sm:left-full sm:top-0 sm:pb-0 sm:pl-4">
-          <div
-            role="menu"
-            aria-label={title}
-            className="w-52 rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-[0_4px_24px_rgba(0,0,0,0.12)]"
-          >
-            <p className="px-2 pb-2 text-xs font-medium text-foreground/60">{title}</p>
-            {links.map((tool) => (
+          <nav aria-label="소셜 링크" className="flex items-center gap-3">
+            {SOCIAL_LINKS.map((item) => (
               <a
-                key={tool.label}
-                role="menuitem"
-                href={tool.href}
+                key={item.label}
+                href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => onOpenChange(false)}
-                className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
+                aria-label={item.label}
+                title={item.label}
+                className="text-foreground/60 transition-colors hover:text-foreground"
               >
-                {tool.icon ?? (
-                  <Image
-                    src={`https://www.google.com/s2/favicons?domain=${tool.domain}&sz=64`}
-                    alt=""
-                    width={20}
-                    height={20}
-                    unoptimized
-                    className="size-5 rounded"
-                  />
-                )}
-                <span>{tool.label}</span>
+                {item.icon}
               </a>
             ))}
-          </div>
+            <button
+              type="button"
+              aria-label="메일 보내기"
+              title="메일 보내기"
+              onClick={() => openMail(true)}
+              className="cursor-pointer text-foreground/60 transition-colors hover:text-foreground"
+            >
+              <Mail className="size-5" strokeWidth={1.75} />
+            </button>
+          </nav>
+
+          <p className="text-xs text-foreground/60">© kwonsee</p>
         </div>
-      )}
-    </div>
-  );
-}
 
-export function RemoteNav() {
-  const isHome = usePathname() === "/";
-  const openMail = useMailStore((state) => state.setOpen);
-  const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
-
-  useEffect(() => {
-    if (!openMenu) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpenMenu(null);
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [openMenu]);
-
-  function menuProps(key: MenuKey) {
-    return {
-      open: openMenu === key,
-      onOpenChange: (next: boolean) =>
-        setOpenMenu((current) => (next ? key : current === key ? null : current)),
-    };
-  }
-
-  return (
-    <aside
-      aria-label="리모콘"
-      className="fixed inset-x-3 bottom-3 z-50 flex h-14 flex-row items-center justify-between rounded-3xl border border-border bg-background px-3 shadow-[0_4px_24px_rgba(0,0,0,0.08)] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:top-4 sm:h-auto sm:w-14 sm:flex-col sm:px-0 sm:py-4"
-    >
-      <nav aria-label="메뉴" className="flex items-center gap-1 sm:flex-col sm:gap-4">
-        <Link
-          href="/"
-          aria-label="홈"
-          title="홈"
-          className={`inline-flex size-8 sm:size-9 items-center justify-center rounded-xl transition-colors hover:bg-muted hover:text-foreground ${
-            isHome ? "bg-muted text-foreground" : "text-foreground/65"
-          }`}
-        >
-          <Home className="size-5" strokeWidth={1.75} />
-        </Link>
-
-        <RemoteMenu
-          title="강의실"
-          icon={<GraduationCap className="size-5" strokeWidth={1.75} />}
-          links={CLASS_LINKS}
-          {...menuProps("class")}
-        />
-
-        <RemoteMenu
-          title="AI 도구"
-          icon={<Bot className="size-5" strokeWidth={1.75} />}
-          links={AI_TOOLS}
-          {...menuProps("ai")}
-        />
-
-        <RemoteMenu
-          title="개발 도구"
-          icon={<CodeXml className="size-5" strokeWidth={1.75} />}
-          links={DEV_TOOLS}
-          {...menuProps("dev")}
-        />
-      </nav>
-
-      <nav aria-label="소셜 링크" className="flex items-center gap-1 sm:flex-col sm:gap-4">
-        {SOCIAL_LINKS.map((item) => (
-          <a
-            key={item.label}
-            href={item.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={item.label}
-            title={item.label}
-            className="inline-flex size-8 sm:size-9 items-center justify-center rounded-xl text-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
-          >
-            {item.icon}
-          </a>
+        {LINK_GROUPS.map((group) => (
+          <nav key={group.title} aria-label={group.title}>
+            <p className="mb-3 text-sm font-semibold">{group.title}</p>
+            <ul className="flex flex-col gap-2.5">
+              {group.links.map((tool) => (
+                <li key={tool.label}>
+                  <a
+                    href={tool.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 text-sm text-foreground/70 transition-colors hover:text-foreground"
+                  >
+                    {tool.icon ?? (
+                      <Image
+                        src={`https://www.google.com/s2/favicons?domain=${tool.domain}&sz=64`}
+                        alt=""
+                        width={20}
+                        height={20}
+                        unoptimized
+                        className="size-5 rounded"
+                      />
+                    )}
+                    <span>{tool.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         ))}
-        <button
-          type="button"
-          aria-label="메일 보내기"
-          title="메일 보내기"
-          onClick={() => openMail(true)}
-          className="inline-flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl text-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Mail className="size-5" strokeWidth={1.75} />
-        </button>
-      </nav>
-    </aside>
+      </div>
+    </footer>
   );
 }
