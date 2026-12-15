@@ -1,13 +1,12 @@
 # 타이타닉 서비스: CSV 데이터를 읽고 통계 카드 값을 계산한다 (비즈니스 로직).
-# 직접 실행할 때는 backend 폴더에서: python -m titanic.service.titanic_service
+# 직접 실행할 때는 backend 폴더에서: python -m titanic.service.extract_service
 import csv
 import math
 import statistics
 from collections import Counter
 from pathlib import Path
 
-from titanic.model.passenger import Passenger
-from titanic.model.titanic_model import (
+from ..model.processing_model import (
     FeatureProfile,
     PreprocessRequest,
     PreprocessResult,
@@ -15,6 +14,7 @@ from titanic.model.titanic_model import (
     TitanicSummary,
     TrainPassenger,
 )
+from ..model.titanic_model import TitanicModel
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "titanic" / "data"
@@ -40,7 +40,7 @@ FEATURE_SPECS = [
 # 이상치 후보를 계산하는 연속형 피처
 OUTLIER_FEATURES = {"age", "fare"}
 # 파생 피처: 원본 열로 새로 만드는 피처 (형식은 FEATURE_SPECS 와 같다). 원본 열이 아니라 결측·이상치는 계산하지 않는다.
-# 처리 방법 keep 은 문자열 그대로, label_encode 는 Passenger.encode_* 숫자 코드로 바꾼다.
+# 처리 방법 keep 은 문자열 그대로, label_encode 는 TitanicModel.encode_* 숫자 코드로 바꾼다.
 DERIVED_SPECS = [
     ("title", "Title", "string", "nominal", True, ["keep", "label_encode"]),        # 이름에서 뽑은 호칭
     ("age_band", "AgeBand", "string", "ordinal", False, ["keep", "label_encode"]),  # 나이 5구간 (모르면 unknown)
@@ -53,6 +53,16 @@ DERIVED_SPECS = [
 ]
 AGE_BAND_NAMES = {0: "unknown", 1: "child", 2: "teen", 3: "young_adult", 4: "middle_aged", 5: "senior"}
 FARE_BAND_NAMES = {1: "high", 2: "mid", 3: "low"}
+
+
+def read_csv(file_name: str) -> list[dict[str, str]]:
+    # data 폴더의 CSV 각 행을 {열 이름: 값} 딕셔너리로 읽는다.
+    with open(DATA_DIR / file_name, encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def read_train() -> list[dict[str, str]]:
+    return read_csv("train.csv")
 
 
 class TitanicService:
@@ -262,8 +272,8 @@ class TitanicService:
         self, p: TrainPassenger, treatments: dict[str, str | None], stats: dict
     ) -> dict[str, int | float | str | None]:
         # 승객 한 명의 원본·파생 피처 값을 처리 방법대로 계산한다.
-        passenger = Passenger(
-            p.passenger_id, p.pclass, p.name, p.sex, p.age, p.sib_sp, p.parch, p.ticket, p.fare, p.cabin, p.embarked
+        passenger = TitanicModel(
+            p.passenger_id, p.survived, p.pclass, p.name, p.sex, p.age, p.sib_sp, p.parch, p.ticket, p.fare, p.cabin, p.embarked
         )
 
         age = p.age
