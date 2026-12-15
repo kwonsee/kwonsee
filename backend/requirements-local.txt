@@ -1,0 +1,4 @@
+# 로컬 전용: Vercel 용량 제한(500MB) 때문에 배포에서 제외한 패키지
+# 설치: pip install -r requirements-local.txt
+-r requirements.txt
+xgboost
