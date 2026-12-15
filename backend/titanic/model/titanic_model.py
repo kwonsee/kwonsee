@@ -1,89 +1,133 @@
-# 타이타닉 모델: 프론트로 보내는 페이로드(응답) 형식을 정의한다.
-from typing import Literal
+from collections.abc import Mapping
+from dataclasses import dataclass
 
-from pydantic import BaseModel
+import pandas as pd
 
 
+def _is_missing(value) -> bool:
+    """Detect scalar CSV and pandas missing values."""
+    if isinstance(value, str):
+        return not value.strip()
+    return bool(pd.isna(value))
+
+
+@dataclass
 class TitanicModel:
-    def __init__(self):
-     pass
+    """One passenger and the encoding rules shared by all learning strategies."""
+
+    passenger_id: int
+    survived: int | None
+    pclass: int
+    name: str
+    gender: str
+    age: float | str | None
+    sib_sp: int
+    parch: int
+    ticket: str
+    fare: float | str | None
+    cabin: str | None
+    embarked: str | None
+
+    @classmethod
+    def from_row(cls, row: Mapping) -> "TitanicModel":
+        """Convert a CSV row to a passenger. Test rows have no Survived."""
+        survived = row.get("Survived")
+        return cls(
+            passenger_id=int(row["PassengerId"]),
+            survived=None if _is_missing(survived) else int(survived),
+            pclass=int(row["Pclass"]),
+            name=row["Name"],
+            gender=row["Sex"],
+            age=row["Age"],
+            sib_sp=int(row["SibSp"]),
+            parch=int(row["Parch"]),
+            ticket=row["Ticket"],
+            fare=row["Fare"],
+            cabin=row["Cabin"],
+            embarked=row["Embarked"],
+        )
+
+    def encode_gender(self) -> int:
+        """Nominal: male 1, female 2."""
+        return {"male": 1, "female": 2}[self.gender]
+
+    def encode_embarked(self) -> int:
+        """Nominal: missing values are assigned to S."""
+        if _is_missing(self.embarked):
+            return 1
+        return {"S": 1, "C": 2, "Q": 3}[self.embarked]
+
+    def encode_title(self) -> int:
+        """Nominal: extract the title between comma and period."""
+        mapping = {
+            "Mr": 1,
+            "Miss": 2, "Mlle": 2, "Ms": 2,
+            "Mrs": 3, "Mme": 3,
+            "Master": 4,
+            "Rev": 5,
+            "Dr": 6, "Col": 6, "Major": 6, "Capt": 6,
+            "Sir": 7, "Lady": 7, "the Countess": 7, "Countess": 7,
+            "Don": 7, "Dona": 7, "Jonkheer": 7,
+        }
+
+        if _is_missing(self.name) or "," not in self.name:
+            return 0
+
+        _, remainder = self.name.split(",", 1)
+        title, separator, _ = remainder.partition(".")
+        return mapping.get(title.strip(), 0) if separator else 0
+
+    def encode_age(self) -> int:
+        """Ordinal age groups; unknown age is coded separately as 0."""
+        if _is_missing(self.age):
+            return 0
+
+        age = float(self.age)
+        if age < 13:
+            return 1
+        if age < 19:
+            return 2
+        if age < 40:
+            return 3
+        if age < 60:
+            return 4
+        return 5
+
+    def encode_fare(self) -> int:
+        """Ordinal fare bands: high 1, middle 2, low 3."""
+        if _is_missing(self.fare):
+            return 3
+
+        fare = float(self.fare)
+        if fare > 26.0:
+            return 1
+        if fare > 8.6625:
+            return 2
+        return 3
+
+    def to_features(self) -> dict[str, int]:
+        """Return the six features expected by TitanicService."""
+        return {
+            "Pclass": self.pclass,
+            "Gender": self.encode_gender(),
+            "Title": self.encode_title(),
+            "AgeGroup": self.encode_age(),
+            "FareBand": self.encode_fare(),
+            "Embarked": self.encode_embarked(),
+        }
 
 
-class TitanicSummary(BaseModel):
-    # 통계 카드 값 (영문 키는 프론트 DATA_SUMMARY 의 key 와 같아야 한다. 한글 제목·단위는 프론트가 표시한다)
-    train_count: int       # 학습 데이터 인원
-    test_count: int        # 테스트 데이터 인원
-    survivor_count: int    # 학습 데이터 생존자 수
-    survival_rate: float   # 학습 데이터 생존율(%)
 
 
-class TrainPassenger(BaseModel):
-    # train.csv 한 행 (CSV 열 이름을 snake_case 영문 키로 바꾼 형식)
-    passenger_id: int            # PassengerId
-    survived: int                # Survived (0 사망, 1 생존)
-    pclass: int                  # Pclass (객실 등급 1~3)
-    name: str                    # Name
-    sex: str                     # Sex (male, female)
-    age: float | None            # Age (비어 있으면 None)
-    sib_sp: int                  # SibSp (함께 탄 형제·배우자 수)
-    parch: int                   # Parch (함께 탄 부모·자녀 수)
-    ticket: str                  # Ticket
-    fare: float | None           # Fare (비어 있으면 None)
-    cabin: str | None            # Cabin (비어 있으면 None)
-    embarked: str | None         # Embarked (탑승 항구 C, Q, S)
 
 
-class TestPassenger(BaseModel):
-    # test.csv 한 행 (CSV 열 이름을 snake_case 영문 키로 바꾼 형식)
-    passenger_id: int            # PassengerId
-    pclass: int                  # Pclass (객실 등급 1~3)
-    name: str                    # Name
-    sex: str                     # Sex (male, female)
-    age: float | None            # Age (비어 있으면 None)
-    sib_sp: int                  # SibSp (함께 탄 형제·배우자 수)
-    parch: int                   # Parch (함께 탄 부모·자녀 수)
-    ticket: str                  # Ticket
-    fare: float | None           # Fare (비어 있으면 None)
-    cabin: str | None            # Cabin (비어 있으면 None)
-    embarked: str | None         # Embarked (탑승 항구 C, Q, S)
-    train_survival_rate: float   # 학습 데이터 생존율(%)
 
 
-class FeatureProfile(BaseModel):
-    # 피처 엔지니어링 테이블 한 행 (train.csv 열 하나 또는 파생 피처 하나의 진단 결과)
-    name: str                                                  # API 필드명 (snake_case, 예: sib_sp)
-    source_column: str                                         # 원본 CSV 열 이름 (예: SibSp), 파생 피처는 피처 이름
-    data_type: Literal["int", "float", "string"]               # 자료형
-    scale: Literal["nominal", "ordinal", "interval", "ratio"]  # 측정 척도 (명목·서열·등간·비율)
-    missing_count: int | None                                  # 결측 건수 (파생 피처는 None)
-    missing_rate: float | None                                 # 결측 비율(%)
-    outlier_count: int | None                                  # IQR 1.5배 밖 이상치 후보 수 (계산 대상이 아니면 None)
-    outlier_lower: float | None                                # 이상치 하한 (Q1 - 1.5 × IQR)
-    outlier_upper: float | None                                # 이상치 상한 (Q3 + 1.5 × IQR)
-    is_target: bool                                            # 정답 컬럼 여부 (Survived)
-    is_derived: bool                                           # 파생 피처 여부
-    recommended: bool                                          # 추천 선택 포함 여부
-    treatment_options: list[str]                               # 사람이 고를 처리 방법 (비어 있으면 결정할 것 없음)
 
 
-class FeatureSelection(BaseModel):
-    # 전처리 요청의 피처 하나: 사용하기로 체크한 피처 이름과 고른 처리 방법
-    name: str                      # FeatureProfile.name
-    treatment: str | None = None   # FeatureProfile.treatment_options 중 하나 (선택지가 없는 피처는 None)
 
 
-class PreprocessRequest(BaseModel):
-    features: list[FeatureSelection]   # 사용하기로 체크한 피처만 담는다 (정답 컬럼 survived 는 항상 포함된다)
 
 
-class PreprocessResult(BaseModel):
-    # 전처리 결과 표: columns 순서대로 rows 의 키가 들어 있다
-    original_row_count: int                          # 전처리 전 행 수
-    row_count: int                                   # 전처리 후 행 수
-    dropped_row_count: int                           # 결측 행 삭제로 빠진 행 수
-    selected_feature_count: int                      # 사용한 피처 수 (정답 컬럼 제외, 파생 피처 포함)
-    excluded_feature_count: int                      # 체크를 해제한 원본 피처 수 (정답 컬럼 제외)
-    filled_missing_count: int                        # 대체(fill_*)로 채운 결측값 수
-    changed_row_indexes: list[int]                   # 처리 방법 때문에 원본 열 값이 바뀐 행의 rows 위치
-    columns: list[str]                               # 결과 열 이름 (FeatureProfile.name)
-    rows: list[dict[str, int | float | str | None]]  # 결과 행
+
+
