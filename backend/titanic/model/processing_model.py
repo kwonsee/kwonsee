@@ -17,6 +17,12 @@ class TitanicSummary(BaseModel):
     survival_rate: float   # 학습 데이터 생존율(%)
 
 
+class ModelScore(BaseModel):
+    # 알고리즘 하나의 성능 (GET /titanic/scores)
+    name: str         # 알고리즘 이름 (LearningStrategy.name)
+    accuracy: float   # 5-fold 교차검증 평균 정확도 (0~1, 소수 넷째 자리)
+
+
 class TrainPassenger(BaseModel):
     # train.csv 한 행 (CSV 열 이름을 snake_case 영문 키로 바꾼 형식)
     passenger_id: int            # PassengerId

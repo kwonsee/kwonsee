@@ -4,6 +4,7 @@ from typing import ClassVar
 
 import pandas as pd
 
+from ..model.processing_model import ModelScore
 from ..model.titanic_model import TitanicModel
 from ..strategy.decision_tree_strategy import DecisionTreeStrategy
 from ..strategy.learning_strategy import LearningStrategy
@@ -11,8 +12,13 @@ from ..strategy.logistic_regression_strategy import LogisticRegressionStrategy
 from ..strategy.naive_bayes_strategy import NaiveBayesStrategy
 from ..strategy.random_forest_strategy import RandomForestStrategy
 from ..strategy.svm_strategy import SVMStrategy
-from ..strategy.xgboost_strategy import XGBoostStrategy
 from .extract_service import read_csv, read_train
+
+# xgboost는 로컬 전용 패키지라 배포 서버에는 없다. 없으면 XGBoost 전략만 뺀다.
+try:
+    from ..strategy.xgboost_strategy import XGBoostStrategy
+except ModuleNotFoundError:
+    XGBoostStrategy = None
 
 
 class TitanicService:
@@ -38,8 +44,11 @@ class TitanicService:
             LogisticRegressionStrategy(),
             NaiveBayesStrategy(),
             SVMStrategy(),
-            XGBoostStrategy(),
         ]
+        if XGBoostStrategy is not None:
+            self.strategies.append(XGBoostStrategy())
+
+        self.model_scores: list[ModelScore] | None = None
 
     @staticmethod
     def encode_row(row: dict[str, str]) -> dict[str, int]:
@@ -89,6 +98,19 @@ class TitanicService:
             strategy.name: float(strategy.execute(self.train, self.label))
             for strategy in strategies
         }
+
+    def get_model_scores(self) -> list[ModelScore]:
+        """Return all strategy scores, best first (computed once)."""
+        if self.model_scores is None:
+            self.preprocess()
+            scores = sorted(
+                self.learning().items(), key=lambda item: item[1], reverse=True
+            )
+            self.model_scores = [
+                ModelScore(name=name, accuracy=round(score, 4))
+                for name, score in scores
+            ]
+        return self.model_scores
 
     def postprocessing(
         self, strategy: LearningStrategy | None = None

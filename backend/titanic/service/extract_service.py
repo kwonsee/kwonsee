@@ -87,9 +87,9 @@ class TitanicService:
         return test_data
 
     def calc_train_survival_rate(self, train_data: list[dict[str, str]]) -> float:
-        # 학습 데이터 생존율(%) = 생존자 수 / 전체 인원 * 100 (소수 첫째 자리까지)
+        # 학습 데이터 생존율(%) = 생존자 수 / 전체 인원 * 100 (소수 둘째 자리까지)
         survived_count = sum(1 for row in train_data if row["Survived"] == "1")
-        survival_rate = round(survived_count / len(train_data) * 100, 1) if train_data else 0
+        survival_rate = round(survived_count / len(train_data) * 100, 2) if train_data else 0
         print(f"[TITANIC] 학습 데이터 생존율: {survival_rate}%")
         return survival_rate
 

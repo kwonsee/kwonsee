@@ -3,15 +3,18 @@ from fastapi import APIRouter, HTTPException
 
 from ..model.processing_model import (
     FeatureProfile,
+    ModelScore,
     PreprocessRequest,
     PreprocessResult,
     TestPassenger,
     TitanicSummary,
 )
 from ..service.extract_service import TitanicService
+from ..service.titanic_service import TitanicService as LearningService
 
 router = APIRouter(prefix="/titanic")
 service = TitanicService()
+learning_service = LearningService()
 
 
 @router.get("", response_model=list[TestPassenger])
@@ -22,6 +25,11 @@ def get_titanic() -> list[TestPassenger]:
 @router.get("/stats", response_model=TitanicSummary)
 def get_titanic_stats() -> TitanicSummary:
     return service.get_summary()
+
+
+@router.get("/scores", response_model=list[ModelScore])
+def get_model_scores() -> list[ModelScore]:
+    return learning_service.get_model_scores()
 
 
 @router.get("/features", response_model=list[FeatureProfile])
