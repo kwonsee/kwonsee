@@ -121,7 +121,12 @@ const SCALE_HELP = [
   "비율(Ratio): 간격이 같고 절대 0이 있습니다. 예) 나이, 운임",
 ];
 
-export function TitanicFeatureTable() {
+type TitanicFeatureTableProps = {
+  view: "rules" | "result"; // rules: 02 만, result: 03 만 표시
+  onApplied: (success: boolean) => void; // 백엔드 전처리 성공 여부를 알린다
+};
+
+export function TitanicFeatureTable({ view, onApplied }: TitanicFeatureTableProps) {
   const [features, setFeatures] = useState<FeatureProfile[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [used, setUsed] = useState<Record<string, boolean>>({});
@@ -223,8 +228,10 @@ export function TitanicFeatureTable() {
       setOnlyChanged(false);
       setPage(0);
       setEditing(false);
+      onApplied(true);
     } catch (error) {
       setResult(null);
+      onApplied(false);
       setApplyError(error instanceof Error ? error.message : "전처리 요청에 실패했습니다.");
     } finally {
       setApplying(false);
@@ -295,7 +302,9 @@ export function TitanicFeatureTable() {
   );
 
   return (
-    <div className="mt-6">
+    <div>
+      {view === "rules" && (
+      <>
       <h3 className="text-lg font-semibold">02 데이터 진단 및 전처리</h3>
       {!editing && result ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-y border-foreground/15 py-3">
@@ -401,7 +410,7 @@ export function TitanicFeatureTable() {
               추천 선택은 승객 번호, 이름, 승차권 번호, 객실 번호를 제외합니다. 체크를 해제한 열은 학습 입력과 결과
               표에서 빠지며 원본은 유지됩니다.
             </p>
-            <Button type="button" onClick={applyPreprocess} disabled={applying}>
+            <Button type="button" onClick={applyPreprocess} disabled={applying} className="ml-auto">
               {applying ? "전처리 중..." : "전처리 적용"}
             </Button>
           </div>
@@ -415,9 +424,11 @@ export function TitanicFeatureTable() {
       )}
       </>
       )}
+      </>
+      )}
 
-      {result && (
-        <div className="mt-6">
+      {result && view === "result" && (
+        <div>
           <h3 className="text-lg font-semibold">03 전처리 결과</h3>
           <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
