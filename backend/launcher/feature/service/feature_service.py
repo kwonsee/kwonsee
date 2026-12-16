@@ -13,6 +13,7 @@ from launcher.feature.model.feature_model import FeatureUploadResult, UploadedFi
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 MAX_FILE_BYTES = 10 * 1024 * 1024  # 파일 하나 최대 10MB
+PREVIEW_ROW_COUNT = 20  # 업로드 결과에 보여 줄 앞쪽 행 수
 # 엑셀이 아니거나 깨진 파일을 열 때 각 라이브러리가 내는 예외
 XLSX_OPEN_ERRORS = (zipfile.BadZipFile, InvalidFileException, KeyError, OSError, ValueError)
 XLS_OPEN_ERRORS = (xlrd.XLRDError, zipfile.BadZipFile, OSError, ValueError)
@@ -69,11 +70,16 @@ class featureService:
             rows = self.read_xls_rows(original_name, content)
         if not rows or not any(rows[0]):
             raise ValueError(f"헤더(첫 행)가 없는 파일입니다: {original_name}")
+        # 행마다 칸 수가 다를 수 있어 가장 긴 행에 맞춘다. 빈 열 이름은 pandas 처럼 'Unnamed: 번호'로 채운다.
+        width = max(len(row) for row in rows)
+        header = rows[0] + [""] * (width - len(rows[0]))
+        data_rows = [row for row in rows[1:] if any(row)]
         result = UploadedFile(
             file_name=file_name,
             size_bytes=len(content),
-            row_count=sum(1 for row in rows[1:] if any(row)),
-            columns=rows[0],
+            row_count=len(data_rows),
+            columns=[name or f"Unnamed: {index}" for index, name in enumerate(header)],
+            preview_rows=[row + [""] * (width - len(row)) for row in data_rows[:PREVIEW_ROW_COUNT]],
             csv_file_name=None if extension == ".csv" else f"{Path(file_name).stem}.csv",
         )
         return result, rows
