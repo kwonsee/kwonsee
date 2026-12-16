@@ -1,11 +1,11 @@
 // 타이타닉 생존자 예측 콘텐츠 (실습 프로젝트 01)
-// 통계 카드 값은 백엔드(GET /titanic/stats) 페이로드의 영문 키로 받고, 제목·단위는 DATA_SUMMARY 로 표시한다. 나머지 DUMMY_* 값은 백엔드 연동 시 교체한다.
+// 통계 카드 값은 백엔드(GET /titanic/stats) 페이로드의 영문 키로 받고, 제목·단위는 DATA_SUMMARY 로 표시한다.
 
 "use client";
 
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { TitanicIcon } from "@/components/icons";
 import { TitanicFeatureTable } from "@/components/titanic-feature-table";
@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiUrl } from "@/lib/api";
 
 // 목차 (섹션 번호 01~05). 03 은 전처리를 적용한 뒤에만 열 수 있다
 const SECTION_GROUPS = [
@@ -58,7 +58,10 @@ type ModelScore = {
   accuracy: number;
 };
 
-const DUMMY_PREDICTION = "생존";
+// 백엔드 페이로드 형식 (POST /titanic/predict, backend/titanic/model/processing_model.py 의 PredictResult)
+type PredictResult = {
+  survived: 0 | 1;
+};
 
 const fieldClass = "h-12 w-full text-base md:text-base data-[size=default]:h-12";
 
@@ -128,6 +131,37 @@ export function TitanicDashboard() {
   const [sex, setSex] = useState("female");
   const [age, setAge] = useState("25");
   const [pclass, setPclass] = useState("1");
+  const [prediction, setPrediction] = useState<PredictResult | null>(null);
+  const [predicting, setPredicting] = useState(false);
+  const [predictError, setPredictError] = useState(false);
+
+  // 입력값을 백엔드로 보내고, 백엔드가 돌려준 예측 결과만 표시한다.
+  async function handlePredict(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPredicting(true);
+    setPredictError(false);
+    setPrediction(null);
+    try {
+      const response = await fetch(apiUrl("/titanic/predict"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sex, age: Number(age), pclass: Number(pclass) }),
+      });
+      if (!response.ok) throw new Error("요청 실패");
+      const payload: PredictResult = await response.json();
+      setPrediction(payload);
+    } catch {
+      setPredictError(true);
+    } finally {
+      setPredicting(false);
+    }
+  }
+
+  // 입력을 바꾸면 이전 입력의 결과가 남지 않도록 지운다.
+  function changeInput(setValue: (value: string) => void, value: string) {
+    setValue(value);
+    setPrediction(null);
+  }
 
   return (
     <>
@@ -293,7 +327,7 @@ export function TitanicDashboard() {
         {activeSection === 5 && (
         <form
           className="flex flex-col gap-2"
-          onSubmit={(event) => event.preventDefault()}
+          onSubmit={handlePredict}
         >
           <h3 className="mb-2 text-lg font-semibold">05 생존 예측</h3>
           <h3 className="text-lg font-semibold">나의 생존 가능성 예측</h3>
@@ -301,7 +335,7 @@ export function TitanicDashboard() {
 
           <div className="mt-1 flex flex-col gap-2">
             <Label htmlFor="titanic-sex">성별</Label>
-            <Select value={sex} onValueChange={setSex}>
+            <Select value={sex} onValueChange={(value) => changeInput(setSex, value)} disabled={predicting}>
               <SelectTrigger id="titanic-sex" className={fieldClass}>
                 <SelectValue />
               </SelectTrigger>
@@ -319,15 +353,17 @@ export function TitanicDashboard() {
               type="number"
               min={0}
               max={100}
+              required
+              disabled={predicting}
               value={age}
-              onChange={(e) => setAge(e.target.value)}
+              onChange={(e) => changeInput(setAge, e.target.value)}
               className={fieldClass}
             />
           </div>
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="titanic-pclass">객실 등급</Label>
-            <Select value={pclass} onValueChange={setPclass}>
+            <Select value={pclass} onValueChange={(value) => changeInput(setPclass, value)} disabled={predicting}>
               <SelectTrigger id="titanic-pclass" className={fieldClass}>
                 <SelectValue />
               </SelectTrigger>
@@ -339,21 +375,23 @@ export function TitanicDashboard() {
             </Select>
           </div>
 
-          {/* 백엔드 연동 전: 프론트 단독으로 예측 결과를 만들지 않도록 버튼을 비활성화해 둔다. */}
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled
-            title="백엔드 연동 후 사용할 수 있습니다"
-            className="mt-2 h-12 text-lg"
-          >
-            생존 예측하기
+          <Button type="submit" variant="secondary" disabled={predicting} className="mt-2 h-12 text-lg">
+            {predicting ? "예측 중..." : "생존 예측하기"}
           </Button>
 
-          <div className="rounded-lg border border-foreground/15 py-3 text-center">
-            <p className="text-sm text-foreground/85">예측 결과 예시</p>
-            <p className="mt-1 text-3xl font-bold text-green-500">{DUMMY_PREDICTION}</p>
-          </div>
+          {predictError && (
+            <p role="alert" className="text-sm text-red-500">
+              백엔드에서 예측 결과를 받지 못했습니다.
+            </p>
+          )}
+          {prediction && (
+            <div role="status" className="rounded-lg border border-foreground/15 py-3 text-center">
+              <p className="text-sm text-foreground/85">예측 결과</p>
+              <p className={`mt-1 text-3xl font-bold ${prediction.survived === 1 ? "text-green-500" : "text-red-500"}`}>
+                {prediction.survived === 1 ? "생존" : "사망"}
+              </p>
+            </div>
+          )}
         </form>
         )}
       </div>
