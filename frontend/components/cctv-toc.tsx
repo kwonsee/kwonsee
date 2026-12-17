@@ -1,4 +1,4 @@
-// 서울 CCTV 목차: 버튼으로 열고 닫는다. 내용이 있는 01 만 표시하고, 아직 없는 섹션은 흐리게 잠근다.
+// 서울 CCTV 목차: 버튼으로 열고 닫는다. 내용이 있는 섹션만 링크로 열고, 아직 없는 섹션은 흐리게 잠근다.
 "use client";
 
 import { MenuIcon, XIcon } from "lucide-react";
@@ -27,10 +27,13 @@ const SECTION_GROUPS = [
     sections: [
       { id: 7, label: "추천 디자인 패턴" },
       { id: 8, label: "Strategy 패턴에 추가할 최적화 알고리즘" },
-      { id: 9, label: "Folium 지도 시각화" },
+      { id: 9, label: "지도 시각화" },
     ],
   },
 ];
+
+// 내용이 있는 섹션 번호. 페이지의 id="section-번호" 로 이동한다.
+const READY_SECTIONS = [1, 9];
 
 export function CctvToc() {
   const [open, setOpen] = useState(true);
@@ -53,17 +56,22 @@ export function CctvToc() {
               <p className="px-2 text-sm font-semibold">{group.title}</p>
               <ul className="mt-2">
                 {group.sections.map((section) => (
-                  <li
-                    key={section.id}
-                    aria-current={section.id === 1 ? "step" : undefined}
-                    title={section.id === 1 ? undefined : "준비 중"}
-                    className={`flex gap-3 rounded-lg px-2 py-2 text-sm ${
-                      section.id === 1 ? "bg-foreground/10 font-semibold" : "cursor-not-allowed text-foreground/50"
-                    }`}
-                  >
-                    <span>0{section.id}</span>
-                    {section.label}
-                    {section.id !== 1 && <span className="sr-only">(준비 중)</span>}
+                  <li key={section.id}>
+                    {READY_SECTIONS.includes(section.id) ? (
+                      <a
+                        href={`#section-${section.id}`}
+                        className="flex gap-3 rounded-lg bg-foreground/10 px-2 py-2 text-sm font-semibold hover:bg-foreground/15"
+                      >
+                        <span>0{section.id}</span>
+                        {section.label}
+                      </a>
+                    ) : (
+                      <span title="준비 중" className="flex cursor-not-allowed gap-3 rounded-lg px-2 py-2 text-sm text-foreground/50">
+                        <span>0{section.id}</span>
+                        {section.label}
+                        <span className="sr-only">(준비 중)</span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from launcher.feature.controller.feature_controller import router as feature_router
 from launcher.login.controller.login_controller import router as login_router
 from launcher.login.service.login_service import supabase_config
+from seoul.controller.district_controller import router as seoul_router
 from titanic.controller.titanic_controller import router as titanic_router
 
 ENV_PATH = Path(__file__).with_name(".env")
@@ -36,6 +37,7 @@ app.add_middleware(
 app.include_router(titanic_router)
 app.include_router(feature_router)
 app.include_router(login_router)
+app.include_router(seoul_router)
 
 CAPITALS = {
     "한국": "서울",
