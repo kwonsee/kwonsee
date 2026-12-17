@@ -1,9 +1,10 @@
-// 서울 CCTV (/cctv, 실습 프로젝트 02): 지금은 01 데이터 수집만 있다.
+// 서울 CCTV (/cctv, 실습 프로젝트 02): 지금은 01 데이터 수집과 09 지도 시각화가 있다.
 
 import { ArrowRight, Bell, Cctv, ChartNoAxesCombined, ChevronRight, HandHeart, Siren } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { CctvToc } from "@/components/cctv-toc";
+import { SeoulMap } from "@/components/seoul-map";
 import {
   Table,
   TableBody,
@@ -88,7 +89,7 @@ export default function CctvPage() {
           </span>
         </div>
 
-        <h2 className="mb-4 mt-5 text-lg font-semibold">01 데이터 수집</h2>
+        <h2 id="section-1" className="mb-4 mt-5 scroll-mt-24 text-lg font-semibold">01 데이터 수집</h2>
         <ul className="grid gap-4 md:grid-cols-3">
           {DATASETS.map((dataset) => (
             <li key={dataset.title} className="flex flex-col overflow-hidden rounded-2xl border border-border">
@@ -162,6 +163,11 @@ export default function CctvPage() {
             </TableBody>
           </Table>
         </div>
+
+        <h2 id="section-9" className="mb-4 mt-10 scroll-mt-24 text-lg font-semibold">
+          09 지도 시각화
+        </h2>
+        <SeoulMap />
       </section>
     </main>
   );
