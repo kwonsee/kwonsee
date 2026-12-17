@@ -54,7 +54,7 @@ export function GoogleCallback() {
     requestSession()
       .then((session) => {
         login(session);
-        router.replace("/chat");
+        router.replace("/admin");
       })
       .catch((cause: Error) => setError(cause.message));
   }, [login, router]);
