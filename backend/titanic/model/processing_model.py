@@ -1,7 +1,7 @@
 # 타이타닉 모델: 프론트로 보내는 페이로드(응답) 형식을 정의한다.
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class TitanicModel:
@@ -15,6 +15,23 @@ class TitanicSummary(BaseModel):
     test_count: int        # 테스트 데이터 인원
     survivor_count: int    # 학습 데이터 생존자 수
     survival_rate: float   # 학습 데이터 생존율(%)
+
+
+class ModelScore(BaseModel):
+    # 알고리즘 하나의 성능 (GET /titanic/scores)
+    name: str         # 알고리즘 이름 (LearningStrategy.name)
+    accuracy: float   # 5-fold 교차검증 평균 정확도 (0~1, 소수 넷째 자리)
+
+
+class PredictRequest(BaseModel):
+    # 생존 예측 입력 (POST /titanic/predict)
+    sex: Literal["male", "female"]
+    age: float = Field(ge=0, le=100)
+    pclass: Literal[1, 2, 3]   # 객실 등급
+
+
+class PredictResult(BaseModel):
+    survived: int   # 예측 결과 (0 사망, 1 생존)
 
 
 class TrainPassenger(BaseModel):

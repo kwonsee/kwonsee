@@ -3,24 +3,33 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { GripIcon, User, Wrench } from "lucide-react";
+import { GripIcon, LogIn, LogOut, Wrench } from "lucide-react";
 import { SajuIcon } from "@/components/icons";
 import { useSessionStore } from "@/stores/session-store";
 
 const APPS: { label: string; href: string; icon: ReactNode }[] = [
-  { label: "로그인", href: "/login", icon: <User className="size-6" strokeWidth={1.75} /> },
   { label: "피처 작업", href: "/features", icon: <Wrench className="size-6" strokeWidth={1.75} /> },
   { label: "사주", href: "/saju", icon: <SajuIcon className="size-6" /> },
 ];
 
+const itemClass =
+  "flex cursor-pointer flex-col items-center gap-2 rounded-xl px-2 py-3 text-sm font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground";
+
 export function AppLauncher() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const isLoggedIn = useSessionStore((state) => Boolean(state.session));
-  // 로그인한 상태에서는 로그인 아이콘을 숨긴다 (로그아웃은 상단 내비게이션에 있다)
-  const apps = isLoggedIn ? APPS.filter((app) => app.href !== "/login") : APPS;
+  const logout = useSessionStore((state) => state.logout);
+
+  function handleLogout() {
+    setOpen(false);
+    logout();
+    router.push("/");
+  }
 
   // 열려 있을 때 바깥을 누르거나 Esc 를 누르면 닫는다.
   useEffect(() => {
@@ -61,13 +70,25 @@ export function AppLauncher() {
           aria-label="앱 런처"
           className="absolute right-0 top-full mt-2 grid w-64 grid-cols-3 gap-1 rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-[0_4px_24px_rgba(0,0,0,0.12)]"
         >
-          {apps.map((app) => (
+          {/* 첫 칸: 로그인 상태에 따라 로그인 / 로그아웃 */}
+          {isLoggedIn ? (
+            <button type="button" role="menuitem" onClick={handleLogout} className={itemClass}>
+              <LogOut className="size-6" strokeWidth={1.75} />
+              <span>로그아웃</span>
+            </button>
+          ) : (
+            <Link role="menuitem" href="/login" onClick={() => setOpen(false)} className={itemClass}>
+              <LogIn className="size-6" strokeWidth={1.75} />
+              <span>로그인</span>
+            </Link>
+          )}
+          {APPS.map((app) => (
             <Link
               key={app.href}
               role="menuitem"
               href={app.href}
               onClick={() => setOpen(false)}
-              className="flex flex-col items-center gap-2 rounded-xl px-2 py-3 text-sm font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
+              className={itemClass}
             >
               {app.icon}
               <span>{app.label}</span>

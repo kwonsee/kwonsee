@@ -1,10 +1,12 @@
-// 피처 작업 파일 업로드: CSV·엑셀(.xlsx, .xls) 파일을 끌어다 놓거나 고르면 바로 백엔드(POST /feature/upload)로 보내고,
-// 백엔드가 저장을 확인해 준 결과(행 수·열 수)만 '저장됨'으로 표시한다.
+// 피처 작업 파일 업로드: CSV·엑셀(.xlsx, .xls) 파일을 끌어다 놓거나 고르면 목록에 담고, 업로드 버튼을 누르면 백엔드(POST /feature/upload)로 보낸다.
+// 백엔드가 저장을 확인해 준 파일 내용(앞 20행)만 아래 '업로드 결과' 표에 보여 준다.
 "use client";
 
 import { FileSpreadsheet, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiUrl } from "@/lib/api";
 
 const ACCEPT_EXTENSIONS = [".csv", ".xlsx", ".xls"];
@@ -15,17 +17,24 @@ type UploadedFile = {
   size_bytes: number;
   row_count: number;
   columns: string[];
+  preview_rows: string[][];
   csv_file_name: string | null;
 };
 type FeatureUploadResult = { files: UploadedFile[] };
 
 type UploadItem = {
   id: number;
-  name: string;
-  size: number;
-  status: "uploading" | "saved" | "error";
+  file: File;
+  status: "pending" | "uploading" | "saved" | "error";
   saved?: UploadedFile;
   message?: string;
+};
+
+const STATUS_LABELS: Record<UploadItem["status"], string> = {
+  pending: "대기 중",
+  uploading: "업로드 중...",
+  saved: "저장됨",
+  error: "실패",
 };
 
 function formatSize(bytes: number): string {
@@ -42,7 +51,12 @@ export function FileUpload() {
   const [dragging, setDragging] = useState(false);
   const [rejected, setRejected] = useState<string[]>([]);
 
-  async function uploadFiles(list: FileList | null) {
+  // 업로드 버튼을 누르면 보낼 파일: 아직 안 보낸 파일과 실패한 파일(다시 시도)
+  const waiting = items.filter((item) => item.status === "pending" || item.status === "error");
+  const results = items.flatMap((item) => (item.saved ? [{ id: item.id, name: item.file.name, ...item.saved }] : []));
+  const uploading = items.some((item) => item.status === "uploading");
+
+  function addFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
     const picked = Array.from(list);
     const accepted = picked.filter((file) =>
@@ -51,17 +65,19 @@ export function FileUpload() {
     setRejected(picked.filter((file) => !accepted.includes(file)).map((file) => file.name));
     if (accepted.length === 0) return;
 
-    const batch: UploadItem[] = accepted.map((file) => ({
-      id: nextId++,
-      name: file.name,
-      size: file.size,
-      status: "uploading",
-    }));
+    const added: UploadItem[] = accepted.map((file) => ({ id: nextId++, file, status: "pending" }));
+    setItems((prev) => [...added, ...prev]);
+  }
+
+  async function uploadFiles() {
+    const batch = waiting;
     const ids = new Set(batch.map((item) => item.id));
-    setItems((prev) => [...batch, ...prev]);
+    setItems((prev) =>
+      prev.map((item) => (ids.has(item.id) ? { ...item, status: "uploading", message: undefined } : item)),
+    );
 
     const formData = new FormData();
-    accepted.forEach((file) => formData.append("files", file));
+    batch.forEach((item) => formData.append("files", item.file));
     try {
       const response = await fetch(apiUrl("/feature/upload"), { method: "POST", body: formData });
       if (!response.ok) {
@@ -74,7 +90,8 @@ export function FileUpload() {
         prev.map((item) => {
           if (!ids.has(item.id)) return item;
           const saved = payload.files[batch.findIndex((b) => b.id === item.id)];
-          return saved
+          // 미리보기가 없는 응답(이전 버전 서버)은 성공으로 처리하지 않는다.
+          return Array.isArray(saved?.preview_rows)
             ? { ...item, status: "saved", saved }
             : { ...item, status: "error", message: "저장 결과를 받지 못했습니다." };
         }),
@@ -93,14 +110,15 @@ export function FileUpload() {
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-    uploadFiles(event.dataTransfer.files);
+    addFiles(event.dataTransfer.files);
   }
 
   return (
+    <>
     <div className="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
       <h2 className="text-lg font-semibold">파일 업로드</h2>
       <p className="mt-1 text-sm text-foreground/80">
-        피처 작업에 사용할 CSV·엑셀 파일을 올리면 바로 서버에 저장됩니다.
+        피처 작업에 사용할 CSV·엑셀 파일을 고른 뒤 업로드 버튼을 누르면 서버에 저장됩니다.
       </p>
 
       <div
@@ -134,7 +152,7 @@ export function FileUpload() {
           multiple
           className="hidden"
           onChange={(event) => {
-            uploadFiles(event.target.files);
+            addFiles(event.target.files);
             event.target.value = "";
           }}
         />
@@ -155,18 +173,10 @@ export function FileUpload() {
             >
               <FileSpreadsheet className="size-5 shrink-0 text-foreground/60" strokeWidth={1.75} />
               <div className="min-w-0 flex-1">
-                <p className="truncate">{item.saved?.file_name ?? item.name}</p>
-                {item.status === "saved" && item.saved && (
-                  <p className="text-xs text-foreground/60">
-                    {item.saved.row_count}행 · 열 {item.saved.columns.length}개 ({item.saved.columns.join(", ")})
-                  </p>
-                )}
-                {item.status === "saved" && item.saved?.csv_file_name && (
-                  <p className="text-xs text-foreground/60">CSV 사본: {item.saved.csv_file_name}</p>
-                )}
+                <p className="truncate">{item.file.name}</p>
                 {item.status === "error" && <p className="text-xs text-red-500">{item.message}</p>}
               </div>
-              <span className="shrink-0 text-foreground/60">{formatSize(item.saved?.size_bytes ?? item.size)}</span>
+              <span className="shrink-0 text-foreground/60">{formatSize(item.file.size)}</span>
               <span
                 className={`shrink-0 text-xs font-medium ${
                   item.status === "saved"
@@ -176,11 +186,11 @@ export function FileUpload() {
                       : "text-foreground/60"
                 }`}
               >
-                {item.status === "saved" ? "저장됨" : item.status === "error" ? "실패" : "업로드 중..."}
+                {STATUS_LABELS[item.status]}
               </span>
               <button
                 type="button"
-                aria-label={`${item.name} 목록에서 빼기`}
+                aria-label={`${item.file.name} 목록에서 빼기`}
                 onClick={() => setItems((prev) => prev.filter((other) => other.id !== item.id))}
                 className="cursor-pointer rounded p-1 text-foreground/60 hover:bg-foreground/10 hover:text-foreground"
               >
@@ -190,6 +200,53 @@ export function FileUpload() {
           ))}
         </ul>
       )}
+
+      {items.length > 0 && (
+        <div className="mt-4 flex justify-end">
+          <Button type="button" onClick={uploadFiles} disabled={uploading || waiting.length === 0}>
+            {uploading ? "업로드 중..." : "업로드"}
+          </Button>
+        </div>
+      )}
     </div>
+
+    {results.length > 0 && (
+      <section
+        aria-label="업로드 결과"
+        className="mt-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+      >
+        <h2 className="text-lg font-semibold">업로드 결과</h2>
+        {results.map((result) => (
+          <div key={result.id} className="mt-4">
+            <p className="text-sm text-foreground/60">
+              <span className="font-medium text-foreground">{result.name}</span> · {result.row_count}행 ·{" "}
+              {result.columns.length}열
+            </p>
+            <div className="mt-2 overflow-hidden rounded-xl border border-foreground/15 [&>[data-slot=table-container]]:max-h-[28rem] [&>[data-slot=table-container]]:overflow-auto">
+              <Table>
+                <TableHeader className="sticky top-0 bg-muted">
+                  <TableRow>
+                    {result.columns.map((column, index) => (
+                      <TableHead key={index}>{column}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {result.preview_rows.map((row, rowIndex) => (
+                    <TableRow key={rowIndex}>
+                      {row.map((cell, index) => (
+                        <TableCell key={index}>{cell}</TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        ))}
+        <p className="mt-3 text-xs text-foreground/60">앞 20행만 보여줍니다. 엑셀은 첫 번째 시트를 읽습니다.</p>
+      </section>
+    )}
+    </>
   );
 }

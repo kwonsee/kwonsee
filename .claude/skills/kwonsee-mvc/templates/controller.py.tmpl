@@ -1,0 +1,13 @@
+# {{PascalName}} 컨트롤러: /{{snake_name}} 주소로 들어온 요청을 받아 서비스 결과를 페이로드로 돌려준다.
+from fastapi import APIRouter
+
+from ..model.{{snake_name}}_model import {{PascalName}}Model
+from ..service.{{snake_name}}_service import {{PascalName}}Service
+
+router = APIRouter(prefix="/{{snake_name}}")
+service = {{PascalName}}Service()
+
+
+@router.get("", response_model={{PascalName}}Model)
+def get_{{snake_name}}() -> {{PascalName}}Model:
+    return service.fetch_initial_data()
