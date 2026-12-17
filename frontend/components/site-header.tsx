@@ -1,9 +1,9 @@
-// 상단 내비게이션: 모든 페이지 위쪽에 고정 표시 (kwonsee · 타이타닉 · 사주 · 로그아웃, 로그인은 앱 런처에 있다)
+// 상단 내비게이션: 모든 페이지 위쪽에 고정 표시 (kwonsee · 타이타닉 · 사주 · CCTV · 로그아웃, 로그인은 앱 런처에 있다)
 "use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, User } from "lucide-react";
+import { Cctv, Home, User } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { SajuIcon, TitanicIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -32,13 +32,18 @@ export function SiteHeader() {
         </Link>
 
         <Link href="/titanic" className={`${navClass} sm:gap-2.5`}>
-          <TitanicIcon className="size-4 sm:size-[20pt]" />
-          <span>타이타닉</span>
+          <TitanicIcon className="size-5 sm:size-[20pt]" />
+          <span className="sr-only sm:not-sr-only">타이타닉</span>
         </Link>
 
         <Link href="/saju" className={navClass}>
-          <SajuIcon className="size-4 sm:size-[20pt]" />
-          <span>사주</span>
+          <SajuIcon className="size-5 sm:size-[20pt]" />
+          <span className="sr-only sm:not-sr-only">사주</span>
+        </Link>
+
+        <Link href="/cctv" className={navClass}>
+          <Cctv className="size-5 sm:size-[20pt]" strokeWidth={1.75} />
+          <span className="sr-only sm:not-sr-only">CCTV</span>
         </Link>
       </div>
 
