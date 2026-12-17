@@ -1,8 +1,8 @@
-// 상단 내비게이션: 모든 페이지 위쪽에 고정 표시 (kwonsee · 타이타닉 · 사주 · CCTV · 로그아웃, 로그인은 앱 런처에 있다)
+// 상단 내비게이션: 모든 페이지 위쪽에 고정 표시 (kwonsee · 타이타닉 · 사주 · CCTV, 로그인/로그아웃은 앱 런처에 있다)
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Cctv, Home, User } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { SajuIcon, TitanicIcon } from "@/components/icons";
@@ -14,14 +14,7 @@ const navClass =
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const router = useRouter();
   const isLoggedIn = useSessionStore((state) => Boolean(state.session));
-  const logout = useSessionStore((state) => state.logout);
-
-  function handleLogout() {
-    logout();
-    router.push("/");
-  }
 
   return (
     <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between bg-background px-4 py-3 text-base sm:py-4 sm:px-6 sm:text-[15pt]">
@@ -55,9 +48,6 @@ export function SiteHeader() {
                 챗봇
               </Link>
             )}
-            <button type="button" onClick={handleLogout} className="cursor-pointer font-medium hover:underline">
-              로그아웃
-            </button>
             <User className="size-[13pt]" strokeWidth={1.75} />
           </>
         )}
