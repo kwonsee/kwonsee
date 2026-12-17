@@ -15,21 +15,11 @@ from pydantic import BaseModel
 
 from launcher.feature.controller.feature_controller import router as feature_router
 from launcher.login.controller.login_controller import router as login_router
+from launcher.login.service.login_service import supabase_config
 from titanic.controller.titanic_controller import router as titanic_router
 
 ENV_PATH = Path(__file__).with_name(".env")
 
-
-def _supabase_config() -> tuple[str, str]:
-    load_dotenv(ENV_PATH, override=True)
-    url = (os.getenv("SUPABASE_URL") or os.getenv("SUPABASE_URl") or "").strip().rstrip("/")
-    key = (
-        os.getenv("SUPABASE_KEY")
-        or os.getenv("SUPABASE_PUBLISHABLE_KEY")
-        or os.getenv("SUPABASE_ANON_KEY")
-        or ""
-    ).strip()
-    return url, key
 
 app = FastAPI()
 app.add_middleware(
@@ -154,7 +144,7 @@ async def login(data: LoginRequest):
     # 프론트에서 넘어온 이메일과 진입시간을 작성하는 로그
     entered_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"[LOGIN] email={email}, entered_at={entered_at}")
-    supabase_url, supabase_key = _supabase_config()
+    supabase_url, supabase_key = supabase_config()
     if not supabase_url or not supabase_key:
         raise HTTPException(status_code=500, detail="Supabase 설정이 누락되었습니다.")
 
