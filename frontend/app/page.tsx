@@ -1,12 +1,13 @@
 // 홈 (/): kwonsee 소개와 프로젝트 카드
 
-import { ArrowRight, Bot } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import cctvImage from "@/public/cctv-hero.svg";
-import mugImage from "@/public/home/mug.svg";
-import robotChartImage from "@/public/home/robot-chart.svg";
-import robotLaptopImage from "@/public/home/robot-laptop.svg";
+import meerkatBreakImage from "@/public/home/meerkat-break.svg";
+import meerkatFaceImage from "@/public/home/meerkat-face.svg";
+import meerkatLaptopImage from "@/public/home/meerkat-laptop.svg";
+import meerkatMagnifierImage from "@/public/home/meerkat-magnifier.svg";
 import sajuImage from "@/public/home/saju.svg";
 import titanicImage from "@/public/titanic-hero.png";
 
@@ -48,9 +49,9 @@ export default function HomePage() {
         className="mx-auto flex min-h-[calc(100svh-5rem)] max-w-3xl flex-col items-center justify-center py-16 text-center"
       >
         <div className="flex items-center justify-center" aria-hidden="true">
-          <Image src={robotLaptopImage} alt="" priority className={`${photoClass} w-28 -rotate-6 sm:w-44`} />
-          <Image src={robotChartImage} alt="" priority className={`${photoClass} z-10 -mx-4 w-36 sm:w-60`} />
-          <Image src={mugImage} alt="" priority className={`${photoClass} w-28 rotate-6 sm:w-44`} />
+          <Image src={meerkatLaptopImage} alt="" priority className={`${photoClass} w-28 -rotate-6 sm:w-44`} />
+          <Image src={meerkatMagnifierImage} alt="" priority className={`${photoClass} z-10 -mx-4 w-36 sm:w-60`} />
+          <Image src={meerkatBreakImage} alt="" priority className={`${photoClass} w-28 rotate-6 sm:w-44`} />
         </div>
         <h1 className="mt-10 text-4xl font-extrabold tracking-tight sm:text-6xl">kwonsee AI 에이전트</h1>
         <p className="mt-4 max-w-sm text-foreground/70">Ask with data, answer with AI. A hands-on collection of AI projects.</p>
@@ -65,7 +66,7 @@ export default function HomePage() {
       <section aria-labelledby="projects-title" className="mx-auto max-w-5xl">
         <div className="flex items-center justify-center gap-4">
           <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">
-            <Bot className="size-8" strokeWidth={1.75} aria-hidden="true" />
+            <Image src={meerkatFaceImage} alt="" className="w-11" />
           </span>
           <div>
             <h2 id="projects-title" className="text-2xl font-bold sm:text-3xl">
