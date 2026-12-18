@@ -1,4 +1,4 @@
-// 메일 보내기 창: 리모콘의 메일 버튼으로 열고, 내용은 백엔드(/mail)로 보낸다.
+// 메일 보내기 창: 리모콘의 메일 버튼으로 열고, 내용은 백엔드(/send-email)로 보낸다.
 "use client";
 
 import { useRef, useState } from "react";
@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMailStore } from "@/stores/mail-store";
 import { apiUrl } from "@/lib/api";
 
-const RECIPIENT_EMAIL = "kwonsee.ai@gmail.com";
+const RECIPIENT_EMAIL = "sky@kwonsee.com";
 const MAX_ATTACHMENTS = 3;
 
 type MailResponse = {
@@ -88,7 +88,7 @@ export function MailDialog() {
         formData.append("attachments", file);
       }
 
-      const response = await fetch(apiUrl("/mail"), {
+      const response = await fetch(apiUrl("/send-email"), {
         method: "POST",
         body: formData,
       });
