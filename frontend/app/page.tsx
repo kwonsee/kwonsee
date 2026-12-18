@@ -1,124 +1,216 @@
-// 홈 (/): kwonsee 소개와 프로젝트 카드
+// 홈 (/): kwonsee 멀티 에이전트 사무실 (대표 카드·메뉴·프로젝트 바로가기·부서별 캐릭터 카드)
 
-import { ArrowRight } from "lucide-react";
-import Image from "next/image";
+import {
+  ArrowRight,
+  BarChart3,
+  DoorOpen,
+  FolderKanban,
+  LayoutGrid,
+  MessageCircle,
+  MessageSquare,
+  Settings,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
-import cctvImage from "@/public/cctv-hero.svg";
-import meerkatBreakImage from "@/public/home/meerkat-break.svg";
-import meerkatFaceImage from "@/public/home/meerkat-face.svg";
-import meerkatLaptopImage from "@/public/home/meerkat-laptop.svg";
-import meerkatMagnifierImage from "@/public/home/meerkat-magnifier.svg";
-import sajuImage from "@/public/home/saju.svg";
-import titanicImage from "@/public/titanic-hero.png";
 
 // href 가 없는 프로젝트는 아직 내용이 없어 "준비 중"으로 표시한다.
 const PROJECTS = [
   {
     title: "내가 1912년 타이타닉에 탑승했다면 살아남았을까?",
     category: "머신러닝",
-    description: "승객 데이터로 학습한 모델의 정확도를 비교하고, 성별·나이·객실 등급으로 나의 생존 가능성을 예측합니다.",
-    tags: ["전처리", "모델 학습", "생존 예측"],
-    image: titanicImage,
     href: "/titanic",
   },
   {
     title: "내가 서울시장이라면 CCTV 1,000대를 어디에 배분할까?",
     category: "데이터 분석",
-    description: "서울 25개 구의 범죄·CCTV·인구 데이터를 모아 새 CCTV를 어디에 둘지 살펴봅니다.",
-    tags: ["서울 데이터", "자치구별", "CCTV"],
-    image: cctvImage,
     href: "/cctv",
   },
   {
     title: "AI가 풀어 주는 나의 사주는 어떤 모습일까?",
     category: "AI 운세",
-    description: "태어난 날과 시간으로 사주를 풀어 보는 프로젝트를 준비하고 있습니다.",
-    tags: ["사주", "AI 해석"],
-    image: sajuImage,
     href: null,
   },
 ];
 
-const photoClass = "rounded-xl border-4 border-white shadow-lg";
+// 캐릭터는 임시 카드다. 이미지는 나중에 추가한다.
+type Agent = { role: string; room: string; href: string | null };
+type Department = { id: string; label: string; icon: LucideIcon; agents: Agent[] };
+
+const DEPARTMENTS: Department[] = [
+  {
+    id: "lobby",
+    label: "로비",
+    icon: DoorOpen,
+    agents: [{ role: "안내원", room: "로비 안내", href: null }],
+  },
+  {
+    id: "analysis",
+    label: "분석실",
+    icon: BarChart3,
+    agents: [
+      { role: "타이타닉 분석가", room: "생존 예측", href: "/titanic" },
+      { role: "특성 엔지니어", room: "특성 테이블", href: "/features" },
+      { role: "CCTV 분석가", room: "서울 CCTV", href: "/cctv" },
+      { role: "지도 담당", room: "구별 지도", href: "/cctv#section-9" },
+    ],
+  },
+  {
+    id: "consulting",
+    label: "상담실",
+    icon: MessageCircle,
+    agents: [
+      { role: "사주 상담가", room: "사주 풀이", href: "/saju" },
+      { role: "챗봇", room: "질문 답변", href: "/chat" },
+    ],
+  },
+  {
+    id: "operations",
+    label: "운영실",
+    icon: Settings,
+    agents: [
+      { role: "관리자", room: "관리 페이지", href: "/admin" },
+      { role: "메일 관리자", room: "메일 관리", href: "/mail" },
+    ],
+  },
+];
+
+const MENU = [
+  { label: "All", href: "#office", icon: LayoutGrid },
+  { label: "프로젝트", href: "#projects", icon: FolderKanban },
+  ...DEPARTMENTS.map((department) => ({
+    label: department.label,
+    href: `#${department.id}`,
+    icon: department.icon,
+  })),
+];
+
+const panelClass = "rounded-2xl border border-amber-200/15 bg-neutral-900/70 p-5";
+
+function AgentCard({ agent }: { agent: Agent }) {
+  const body = (
+    <>
+      <div className="flex aspect-[4/5] flex-col items-center justify-center gap-2 bg-gradient-to-b from-neutral-800 to-neutral-900 text-amber-200/40">
+        <UserRound className="size-10" aria-hidden="true" />
+        <span className="text-[11px]">캐릭터 준비 중</span>
+      </div>
+      <div className="border-t border-amber-200/15 px-3 py-2">
+        <p className="text-sm font-bold text-amber-300">{agent.role}</p>
+        <p className="text-xs text-neutral-400">{agent.room}</p>
+      </div>
+    </>
+  );
+
+  const cardClass =
+    "block w-32 overflow-hidden rounded-xl border border-amber-200/20 bg-neutral-900 transition-colors";
+
+  return agent.href ? (
+    <Link href={agent.href} className={`${cardClass} hover:border-amber-300/70`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cardClass}>{body}</div>
+  );
+}
 
 export default function HomePage() {
   return (
-    <main className="flex-1 break-keep bg-muted/50 px-4 pb-16 sm:px-6">
-      <section
-        aria-label="kwonsee 소개"
-        className="mx-auto flex min-h-[calc(100svh-5rem)] max-w-3xl flex-col items-center justify-center py-16 text-center"
-      >
-        <div className="flex items-center justify-center" aria-hidden="true">
-          <Image src={meerkatLaptopImage} alt="" priority className={`${photoClass} w-28 -rotate-6 sm:w-44`} />
-          <Image src={meerkatMagnifierImage} alt="" priority className={`${photoClass} z-10 -mx-4 w-36 sm:w-60`} />
-          <Image src={meerkatBreakImage} alt="" priority className={`${photoClass} w-28 rotate-6 sm:w-44`} />
-        </div>
-        <h1 className="mt-10 text-4xl font-extrabold tracking-tight sm:text-6xl">kwonsee AI 에이전트</h1>
-        <p className="mt-4 max-w-sm text-foreground/70">Ask with data, answer with AI. A hands-on collection of AI projects.</p>
-        <p className="mt-6 text-lg font-bold">궁금한 질문을 데이터로 풀어 봅니다.</p>
-        <p className="mt-2 text-foreground/70">
-          타이타닉 생존 예측부터 서울 CCTV 분석까지,
-          <br />
-          직접 만든 프로젝트를 체험해 보세요.
-        </p>
-      </section>
-
-      <section aria-labelledby="projects-title" className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-center gap-4">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">
-            <Image src={meerkatFaceImage} alt="" className="w-11" />
-          </span>
-          <div>
-            <h2 id="projects-title" className="text-2xl font-bold sm:text-3xl">
-              kwonsee가 할 수 있는 일
-            </h2>
-            <p className="mt-1 text-sm text-foreground/70">카드를 선택하면 프로젝트를 바로 볼 수 있습니다.</p>
+    <main id="office" className="flex-1 break-keep bg-neutral-950 px-4 py-8 text-neutral-100 sm:px-6">
+      <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[17rem_5.5rem_1fr]">
+        {/* 대표 카드 */}
+        <section aria-label="kwonsee 사무실 소개" className="space-y-4">
+          <div className="overflow-hidden rounded-2xl border border-amber-300/40 bg-neutral-900">
+            <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 bg-gradient-to-b from-amber-500/20 via-neutral-900 to-neutral-950 text-amber-300/60">
+              <UserRound className="size-24" aria-hidden="true" />
+              <span className="text-xs">대표 캐릭터 준비 중</span>
+            </div>
+            <div className="border-t border-amber-300/30 px-4 py-3">
+              <p className="text-[11px] font-bold tracking-widest text-amber-300">AI AGENT · OFFICE</p>
+              <h1 className="mt-0.5 font-bold">kwonsee 멀티 에이전트 사무실</h1>
+            </div>
           </div>
-        </div>
+          <p className="rounded-xl border border-amber-200/20 bg-neutral-900/80 px-4 py-2 text-sm text-neutral-300">
+            “kwonsee 사무실에 오신 걸 환영해요.”
+          </p>
+        </section>
 
-        <ul className="mt-10 grid gap-5 md:grid-cols-3">
-          {PROJECTS.map((project) => (
-            <li
-              key={project.title}
-              className="relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-shadow has-[a:hover]:shadow-lg"
-            >
-              <Image
-                src={project.image}
-                alt=""
-                sizes="(min-width: 768px) 20rem, 100vw"
-                className="h-48 w-full object-cover object-right"
-              />
-              <div className="flex flex-1 flex-col p-5">
-                <p className="text-center text-xs text-foreground/70">
-                  <span className="font-semibold text-foreground">{project.category}</span> · 실습 프로젝트
-                </p>
-                <h3 className="mt-3 text-center text-lg font-bold">{project.title}</h3>
-                <p className="mt-3 text-sm text-foreground/75">{project.description}</p>
-                <ul className="mb-8 mt-4 flex flex-wrap gap-1.5">
-                  {project.tags.map((tag) => (
-                    <li key={tag} className="rounded-md bg-muted px-2 py-1 text-xs text-foreground/80">
-                      {tag}
-                    </li>
-                  ))}
-                </ul>
-                {project.href ? (
-                  // after: 링크 영역을 카드 전체로 넓힌다
-                  <Link
-                    href={project.href}
-                    aria-label={`${project.title} 프로젝트 상세보기`}
-                    className="mt-auto inline-flex items-center gap-1.5 self-start text-sm font-semibold underline underline-offset-4 after:absolute after:inset-0"
-                  >
-                    프로젝트 상세보기
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <span className="mt-auto text-sm font-semibold text-foreground/60">준비 중</span>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+        {/* 메뉴 */}
+        <nav aria-label="사무실 메뉴">
+          <ul className="flex gap-2 overflow-x-auto lg:flex-col">
+            {MENU.map((item, index) => (
+              <li key={item.href}>
+                <a
+                  href={item.href}
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm transition-colors ${
+                    index === 0
+                      ? "border-amber-300/60 bg-amber-300/15 text-amber-300"
+                      : "border-amber-200/15 bg-neutral-900/70 text-neutral-200 hover:border-amber-300/50"
+                  }`}
+                >
+                  <item.icon className="size-4" aria-hidden="true" />
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="space-y-6">
+          {/* 프로젝트 바로가기 */}
+          <section id="projects" aria-labelledby="projects-title" className={`${panelClass} scroll-mt-24`}>
+            <h2 id="projects-title" className="font-bold text-amber-300">
+              프로젝트
+            </h2>
+            <ul className="mt-4 grid gap-3 md:grid-cols-3">
+              {PROJECTS.map((project) => (
+                <li
+                  key={project.title}
+                  className="flex flex-col rounded-xl border border-amber-200/15 bg-neutral-950/60 p-4"
+                >
+                  <p className="text-xs text-amber-200/70">{project.category}</p>
+                  <h3 className="mt-1 text-sm font-semibold">{project.title}</h3>
+                  {project.href ? (
+                    <Link
+                      href={project.href}
+                      aria-label={`${project.title} 바로가기`}
+                      className="mt-4 inline-flex items-center justify-center gap-1 rounded-lg border border-amber-200/20 py-1.5 text-sm hover:border-amber-300/60"
+                    >
+                      바로가기
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <span className="mt-4 rounded-lg border border-dashed border-neutral-700 py-1.5 text-center text-sm text-neutral-500">
+                      준비 중
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* 부서별 캐릭터 */}
+          <section aria-labelledby="agents-title" className={panelClass}>
+            <h2 id="agents-title" className="flex items-center gap-2 font-bold text-amber-300">
+              <MessageSquare className="size-4" aria-hidden="true" />
+              캐릭터
+            </h2>
+            <div className="mt-4 flex flex-wrap gap-x-3 gap-y-6">
+              {DEPARTMENTS.map((department) => (
+                <div key={department.id} id={department.id} className="scroll-mt-24">
+                  <h3 className="mb-1.5 text-xs text-neutral-400">{department.label}</h3>
+                  <ul className="flex flex-wrap gap-3">
+                    {department.agents.map((agent) => (
+                      <li key={agent.role}>
+                        <AgentCard agent={agent} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
   );
 }

@@ -1,7 +1,10 @@
 // 서울 구별 지도: 백엔드(GET /seoul/districts)가 돌려준 지표와 5분위를 붉은색 5단계로 칠한다.
+// 시뮬레이션 설정에서 전송해 백엔드(POST /seoul/allocation)가 배분 결과를 돌려주면 신규 배분으로 칠한다(그 전에는 인구).
 "use client";
 
-import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Progress } from "@/components/ui/progress";
 import {
   Table,
   TableBody,
@@ -11,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { apiGet } from "@/lib/api";
+import { useAllocationStore, type DistrictAllocation } from "@/stores/allocation-store";
 
 // 백엔드 페이로드 형식 (GET /seoul/districts, backend/seoul/model/district_model.py 의 SeoulDistrict)
 type SeoulDistrict = {
@@ -29,49 +33,111 @@ type SeoulDistrict = {
 };
 
 const INDICATORS = [
-  { key: "crime_occurrence_count", level: "crime_occurrence_level", label: "범죄 건수 (2021)", unit: "건" },
-  { key: "crime_per_10k", level: "crime_per_10k_level", label: "인구 1만 명당 범죄 (2021 범죄 ÷ 2025 인구)", unit: "건" },
-  { key: "crime_arrest_count", level: "crime_arrest_level", label: "검거 건수 (2021)", unit: "건" },
-  { key: "cctv_count", level: "cctv_level", label: "CCTV 수 (2025)", unit: "대" },
-  { key: "population_count", level: "population_level", label: "인구 (2025)", unit: "명" },
+  { key: "crime_occurrence_count", level: "crime_occurrence_level", label: "범죄 건수 (2021)", short: "범죄 건수 (2021)", unit: "건" },
+  { key: "crime_per_10k", level: "crime_per_10k_level", label: "인구 1만 명당 범죄 (2021 범죄 ÷ 2025 인구)", short: "인구 1만 명당 범죄", unit: "" },
+  { key: "crime_arrest_count", level: "crime_arrest_level", label: "검거 건수 (2021)", short: "검거 건수 (2021)", unit: "건" },
+  { key: "cctv_count", level: "cctv_level", label: "CCTV 수 (2025)", short: "CCTV 수 (2025)", unit: "대" },
+  { key: "population_count", level: "population_level", label: "인구 (2025)", short: "인구 (2025)", unit: "명" },
 ] as const;
+
+// 지도 색 기준: 시뮬레이션 설정에서 전송했으면 신규 배분, 아니면 인구
+const ALLOCATION_LABEL = "신규 배분 (전송 결과)";
+const POPULATION_LABEL = "인구 (2025)";
 
 // 5분위 1(낮음) ~ 5(높음)
 const LEVEL_COLORS = ["#fee5d9", "#fcae91", "#fb6a4a", "#de2d26", "#a50f15"];
+const ALLOCATION_BAR_COLOR = "#de2d26";
+const INDICATOR_BAR_COLOR = "#475569";
 
-// 경도·위도를 화면 좌표로 바꾼다. 위도 37.5도에서는 경도 1도가 위도 1도보다 짧다.
-const WIDTH = 1000;
-const HEIGHT = 810;
-const WEST = 126.76;
-const NORTH = 37.697;
-const SCALE = 2880;
-const LONGITUDE_RATIO = Math.cos((37.55 * Math.PI) / 180);
-
-function toPoint([longitude, latitude]: [number, number]): [number, number] {
-  return [(longitude - WEST) * LONGITUDE_RATIO * SCALE, (NORTH - latitude) * SCALE];
+// 표시용: 막대 길이 = 25개 구 중 최댓값 대비 비율(%)
+function ratioToMax(value: number, max: number) {
+  return max > 0 ? (value / max) * 100 : 0;
 }
 
-// 구 이름을 놓을 무게중심
-function centerOf(points: [number, number][]): [number, number] {
-  let area = 0;
-  let x = 0;
-  let y = 0;
-  points.forEach(([x0, y0], index) => {
-    const [x1, y1] = points[(index + 1) % points.length];
-    const cross = x0 * y1 - x1 * y0;
-    area += cross;
-    x += (x0 + x1) * cross;
-    y += (y0 + y1) * cross;
-  });
-  return [x / (3 * area), y / (3 * area)];
+function formatValue(value: number) {
+  return value.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
 }
+
+// 선택한 구의 지표 카드: 신규 배분(전송했을 때)과 5개 지표를 최댓값 대비 막대로 보여 준다.
+function DistrictCard({
+  selected,
+  districts,
+  allocation,
+  maxAllocated,
+}: {
+  selected: SeoulDistrict;
+  districts: SeoulDistrict[];
+  allocation: DistrictAllocation | undefined;
+  maxAllocated: number;
+}) {
+  return (
+    <>
+      <p className="text-base font-bold">{selected.district}</p>
+      <dl className="mt-3 grid gap-3">
+        {/* 신규 배분은 항상 맨 위에 둔다. 전송 전에는 빈 막대와 안내만 보인다. */}
+        <div className="border-b border-border pb-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="font-semibold text-red-700 dark:text-red-400">신규 배분</dt>
+            <dd className="shrink-0 font-bold tabular-nums">
+              {allocation ? `${formatValue(allocation.allocated_count)}대` : "전송 전"}
+            </dd>
+          </div>
+          <Progress
+            value={allocation ? ratioToMax(allocation.allocated_count, maxAllocated) : 0}
+            aria-label={allocation ? `신규 배분 ${allocation.allocated_count}대` : "신규 배분 전송 전"}
+            className="mt-1.5 h-2 [&>[data-slot=progress-indicator]]:bg-(--bar-color)"
+            style={{ "--bar-color": ALLOCATION_BAR_COLOR } as CSSProperties}
+          />
+          {allocation ? (
+            <p className="mt-1 text-xs text-foreground/60">
+              예상 검거율 {allocation.crime_arrest_rate.toFixed(2)}% → {allocation.expected_arrest_rate.toFixed(2)}%
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-foreground/60">시뮬레이션 설정에서 전송하면 배분 대수가 표시됩니다.</p>
+          )}
+        </div>
+        {INDICATORS.map((item) => {
+          const value = selected[item.key];
+          const max = Math.max(...districts.map((district) => district[item.key]));
+          return (
+            <div key={item.key}>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-foreground/75">{item.short}</dt>
+                <dd className="shrink-0 font-semibold tabular-nums">
+                  {formatValue(value)}
+                  {item.unit}
+                </dd>
+              </div>
+              <Progress
+                value={ratioToMax(value, max)}
+                aria-label={`${item.short} 최댓값 대비 막대`}
+                className="mt-1.5 h-2 [&>[data-slot=progress-indicator]]:bg-(--bar-color)"
+                style={{ "--bar-color": INDICATOR_BAR_COLOR } as CSSProperties}
+              />
+            </div>
+          );
+        })}
+      </dl>
+      <p className="mt-3 text-xs text-foreground/60">막대 길이는 25개 구 중 최댓값 대비 비율입니다.</p>
+    </>
+  );
+}
+
+// leaflet 은 불러오는 순간 window 를 읽으므로 브라우저에서만 불러온다.
+const SeoulLeafletMap = dynamic(() => import("@/components/seoul-leaflet-map"), {
+  ssr: false,
+  loading: () => <p className="p-4 text-sm text-foreground/75">지도를 그리는 중입니다.</p>,
+});
 
 export function SeoulMap() {
   const [districts, setDistricts] = useState<SeoulDistrict[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [indicatorKey, setIndicatorKey] = useState<(typeof INDICATORS)[number]["key"]>("population_count");
-  const [showNames, setShowNames] = useState(true);
-  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [hoverName, setHoverName] = useState<string | null>(null);
+  // 클릭한 구는 고정한다. 고정된 동안에는 마우스를 움직여도 상세 카드가 바뀌지 않는다.
+  const [pinnedName, setPinnedName] = useState<string | null>(null);
+  const selectedName = pinnedName ?? hoverName;
+  // 시뮬레이션 설정에서 전송해 백엔드가 돌려준 배분 결과 (없으면 null)
+  const allocationResult = useAllocationStore((state) => state.result);
 
   useEffect(() => {
     let ignore = false;
@@ -100,116 +166,76 @@ export function SeoulMap() {
   }
   if (!districts) return <p className="text-sm text-foreground/75">지도를 불러오는 중입니다.</p>;
 
-  const indicator = INDICATORS.find((item) => item.key === indicatorKey) ?? INDICATORS[0];
-  const shapes = districts.map((item) => {
-    const points = item.boundary.map(toPoint);
-    return { item, points: points.map((point) => point.join(",")).join(" "), center: centerOf(points) };
-  });
-  const selected = shapes.find((shape) => shape.item.district === selectedName);
+  // 지도 색: 전송해서 배분 결과가 있으면 신규 배분, 없으면 인구(2025) 5분위로 칠한다.
+  const activeLabel = allocationResult ? ALLOCATION_LABEL : POPULATION_LABEL;
+  const levels: Record<string, number> = allocationResult
+    ? Object.fromEntries(allocationResult.allocations.map((item) => [item.district, item.allocated_level]))
+    : Object.fromEntries(districts.map((item) => [item.district, item.population_level]));
+  const selected = districts.find((item) => item.district === selectedName);
+  const selectedAllocation = allocationResult?.allocations.find((item) => item.district === selectedName);
+  const allocationByDistrict: Record<string, number> = Object.fromEntries(
+    (allocationResult?.allocations ?? []).map((item) => [item.district, item.allocated_count]),
+  );
+  const maxAllocated = allocationResult ? Math.max(...allocationResult.allocations.map((item) => item.allocated_count)) : 0;
 
   return (
     <>
       <div className="grid gap-5 lg:grid-cols-[1fr_17rem]">
-        <div className="rounded-2xl bg-muted p-2 sm:p-4">
-          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label={`서울 구별 ${indicator.label} 지도`} className="w-full">
-            {shapes.map(({ item, points }) => (
-              <polygon
-                key={item.district}
-                points={points}
-                tabIndex={0}
-                role="img"
-                aria-label={`${item.district} ${item[indicator.key].toLocaleString("ko-KR")}${indicator.unit}`}
-                fill={LEVEL_COLORS[item[indicator.level] - 1]}
-                stroke="#fff"
-                strokeWidth={3}
-                strokeLinejoin="round"
-                onMouseEnter={() => setSelectedName(item.district)}
-                onFocus={() => setSelectedName(item.district)}
-                onClick={() => setSelectedName(item.district)}
-                className="cursor-pointer outline-none"
-              />
+        <div>
+          <div
+            role="group"
+            aria-label={`서울 구별 ${activeLabel} 지도`}
+            className="relative z-0 overflow-hidden rounded-2xl bg-muted"
+          >
+            <SeoulLeafletMap
+              districts={districts}
+              levels={levels}
+              levelColors={LEVEL_COLORS}
+              showNames
+              selectedName={selectedName}
+              onHover={setHoverName}
+              onPin={(district) => setPinnedName((prev) => (prev === district ? null : district))}
+            />
+          </div>
+          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground/75">
+            <span className="mr-1 font-semibold text-foreground">{activeLabel}</span>
+            낮음
+            {LEVEL_COLORS.map((color) => (
+              <span key={color} className="h-3 w-6" style={{ backgroundColor: color }} />
             ))}
-            {selected && (
-              <polygon points={selected.points} fill="none" stroke="#111" strokeWidth={5} strokeLinejoin="round" pointerEvents="none" />
-            )}
-            {showNames &&
-              shapes.map(({ item, center }) => (
-                <text
-                  key={item.district}
-                  x={center[0]}
-                  y={center[1]}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#111"
-                  stroke="#fff"
-                  strokeWidth={6}
-                  strokeLinejoin="round"
-                  paintOrder="stroke"
-                  pointerEvents="none"
-                  aria-hidden="true"
-                  className="text-[28px] font-bold sm:text-[21px]"
-                >
-                  {item.district}
-                </text>
-              ))}
-          </svg>
+            높음 <span className="text-foreground/60">(5단계)</span>
+          </p>
         </div>
 
         <div className="flex flex-col gap-5 text-sm">
-          <fieldset>
-            <legend className="mb-2 font-semibold">지표 선택</legend>
-            {INDICATORS.map((item) => (
-              <label key={item.key} className="flex cursor-pointer items-start gap-2 py-1">
-                <input
-                  type="radio"
-                  name="seoul-indicator"
-                  checked={indicatorKey === item.key}
-                  onChange={() => setIndicatorKey(item.key)}
-                  className="mt-0.5 size-4 shrink-0 accent-red-600"
-                />
-                {item.label}
-              </label>
-            ))}
-            <label className="mt-2 flex cursor-pointer items-center gap-2 border-t border-border pt-3">
-              <input
-                type="checkbox"
-                checked={showNames}
-                onChange={(event) => setShowNames(event.target.checked)}
-                className="size-4 accent-red-600"
-              />
-              구 이름
-            </label>
-          </fieldset>
-
-          <div>
-            <p className="font-semibold">선택한 지표 (5분위)</p>
-            <p className="mt-2 flex items-center gap-1.5">
-              낮음
-              {LEVEL_COLORS.map((color) => (
-                <span key={color} className="h-3 w-6" style={{ backgroundColor: color }} />
-              ))}
-              높음
-            </p>
-          </div>
-
           <div aria-live="polite" className="rounded-xl border border-border p-4">
             {selected ? (
               <>
-                <p className="text-base font-bold">{selected.item.district}</p>
-                <dl className="mt-2 grid gap-1.5">
-                  {INDICATORS.map((item) => (
-                    <div key={item.key} className="flex items-baseline justify-between gap-3">
-                      <dt className="text-foreground/75">{item.label}</dt>
-                      <dd className="shrink-0 font-semibold tabular-nums">
-                        {selected.item[item.key].toLocaleString("ko-KR")}
-                        {item.unit}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                  {pinnedName ? (
+                    <>
+                      <span className="rounded-full bg-foreground/10 px-2 py-0.5 font-semibold">고정됨</span>
+                      <button
+                        type="button"
+                        onClick={() => setPinnedName(null)}
+                        className="underline underline-offset-2 hover:text-foreground/70"
+                      >
+                        고정 해제
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-foreground/70">구를 누르면 이 카드가 고정됩니다.</span>
+                  )}
+                </div>
+                <DistrictCard
+                  selected={selected}
+                  districts={districts}
+                  allocation={selectedAllocation}
+                  maxAllocated={maxAllocated}
+                />
               </>
             ) : (
-              <p className="text-foreground/75">구를 가리키거나 누르면 모든 값이 보입니다.</p>
+              <p className="text-foreground/75">구를 가리키면 값이 보이고, 누르면 고정됩니다.</p>
             )}
           </div>
         </div>
@@ -221,6 +247,7 @@ export function SeoulMap() {
           <TableHeader>
             <TableRow>
               <TableHead>구</TableHead>
+              <TableHead>{ALLOCATION_LABEL}</TableHead>
               {INDICATORS.map((item) => (
                 <TableHead key={item.key}>{item.label}</TableHead>
               ))}
@@ -230,6 +257,11 @@ export function SeoulMap() {
             {districts.map((item) => (
               <TableRow key={item.district}>
                 <TableCell>{item.district}</TableCell>
+                <TableCell className="tabular-nums">
+                  {allocationByDistrict[item.district] !== undefined
+                    ? `+${allocationByDistrict[item.district].toLocaleString("ko-KR")}대`
+                    : "—"}
+                </TableCell>
                 {INDICATORS.map((column) => (
                   <TableCell key={column.key} className="tabular-nums">
                     {item[column.key].toLocaleString("ko-KR")}
