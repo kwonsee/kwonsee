@@ -33,7 +33,7 @@ const SECTION_GROUPS = [
 ];
 
 // 내용이 있는 섹션 번호. 페이지의 id="section-번호" 로 이동한다.
-const READY_SECTIONS = [1, 9];
+const READY_SECTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function CctvToc() {
   const [open, setOpen] = useState(true);
