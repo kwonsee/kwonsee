@@ -41,79 +41,6 @@ app.include_router(login_router)
 app.include_router(seoul_router)
 app.include_router(seoul_state_router)
 
-CAPITALS = {
-    "한국": "서울",
-    "대한민국": "서울",
-    "미국": "워싱턴 D.C.",
-    "일본": "도쿄",
-    "중국": "베이징",
-    "영국": "런던",
-}
-
-CITY_TO_COUNTRY = {
-    "서울": ("서울은", "대한민국"),
-    "워싱턴": ("워싱턴 D.C.는", "미국"),
-    "워싱턴 D.C.": ("워싱턴 D.C.는", "미국"),
-    "워싱턴DC": ("워싱턴 D.C.는", "미국"),
-    "도쿄": ("도쿄는", "일본"),
-    "베이징": ("베이징은", "중국"),
-    "런던": ("런던은", "영국"),
-}
-
-PLANETS = {
-    "수성": "1번째",
-    "금성": "2번째",
-    "지구": "3번째",
-    "화성": "4번째",
-    "목성": "5번째",
-    "토성": "6번째",
-    "천왕성": "7번째",
-    "해왕성": "8번째",
-}
-
-CURRENCIES = {
-    "한국": "원",
-    "대한민국": "원",
-    "미국": "달러",
-    "일본": "엔",
-    "중국": "위안",
-    "영국": "파운드",
-}
-
-_QUESTION_TAIL = (
-    r"(?:\s*(?:가|는|은|이))?\s*"
-    r"(?:(?:어디|뭐|무엇)(?:야|예요|에요|이예요|인가요|입니까|죠|지요|인지)|"
-    r"뭔가요|뭔가)?"
-    r"\s*(?:알려\s*(?:줘|주세요))?"
-    r"\s*[?!.]*"
-)
-
-# 수도 질문
-CAPITAL_QUESTION = re.compile(
-    r"(대한민국|한국|미국|일본|중국|영국|서울|워싱턴(?:\s*D\.?C\.?)?|도쿄|베이징|런던)"
-    r"(?:\s*의)?\s*수도"
-    + _QUESTION_TAIL
-)
-
-# 행성 질문
-PLANET_QUESTION = re.compile(
-    r"(수성|금성|지구|화성|목성|토성|천왕성|해왕성)"
-    r"\s*(?:은|는)?\s*"
-    r"몇\s*번째\s*행성"
-    r"(?:이야|이에요|예요|인가요|입니까|이죠|이어요|인지)?"
-    r"\s*(?:알려\s*(?:줘|주세요))?"
-    r"\s*[?!.]*"
-)
-
-# 화폐단위 질문
-CURRENCY_QUESTION = re.compile(
-    r"(대한민국|한국|미국|일본|중국|영국)(?:\s*의)?\s*"
-    r"화폐\s*단위"
-    + _QUESTION_TAIL
-)
-
-class Question(BaseModel):
-    question: str
 
 
 class LoginRequest(BaseModel):
@@ -194,37 +121,6 @@ async def login(data: LoginRequest):
             "email": user.get("email"),
         },
     }
-
-
-@app.post("/chat")
-def chat(data: Question):
-    question = data.question.strip()
-
-    # 1. 수도 질문
-    match = CAPITAL_QUESTION.fullmatch(question)
-    if match:
-        target = re.sub(r"\s+", " ", match.group(1)).strip()
-        if target in CAPITALS:
-            return {"answer": f"{CAPITALS[target]}입니다."}
-        normalized = re.sub(r"[\s.]+", "", target)
-        city_info = CITY_TO_COUNTRY.get(target) or CITY_TO_COUNTRY.get(normalized)
-        if city_info:
-            city_subject, country = city_info
-            return {"answer": f"{city_subject} {country}의 수도입니다."}
-
-    # 2. 행성 질문
-    match = PLANET_QUESTION.fullmatch(question)
-    if match:
-        planet = match.group(1)
-        return {"answer": f"{PLANETS[planet]} 행성입니다."}
-
-    # 3. 화폐단위 질문
-    match = CURRENCY_QUESTION.fullmatch(question)
-    if match:
-        country = match.group(1)
-        return {"answer": f"{CURRENCIES[country]}입니다."}
-
-    return {"answer": "해당 정보가 없습니다."}
 
 
 ALLOWED_MAIL_EXTENSIONS = {
