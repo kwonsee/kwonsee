@@ -14,7 +14,7 @@ export default function MailPage() {
   return (
     <main className="flex-1 break-keep bg-neutral-950 px-4 py-8 text-neutral-100 sm:px-6">
       <div className="mx-auto max-w-4xl space-y-6">
-        <Link href="/" className="inline-flex items-center gap-1 text-sm text-neutral-400 hover:text-amber-300">
+        <Link href="/admin" className="inline-flex items-center gap-1 text-sm text-neutral-400 hover:text-amber-300">
           <ArrowLeft className="size-4" aria-hidden="true" />
           사무실로 돌아가기
         </Link>

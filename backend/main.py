@@ -21,6 +21,7 @@ from spokes.launcher.login.service.login_service import supabase_config
 from spokes.launcher.mail.controller.mail_controller import router as mail_router
 from spokes.launcher.mail.service.mail_service import MailService
 from spokes.launcher.persona.controller.persona_controller import (
+    router as persona_router,
 )
 from spokes.seoul.adapter.controller.district_controller import router as seoul_router
 from spokes.seoul.adapter.controller.seoul_controller import (
@@ -49,6 +50,7 @@ app.include_router(titanic_router)
 app.include_router(feature_router)
 app.include_router(login_router)
 app.include_router(mail_router)
+app.include_router(persona_router)
 app.include_router(seoul_router)
 app.include_router(seoul_state_router)
 

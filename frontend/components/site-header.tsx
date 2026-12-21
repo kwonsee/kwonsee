@@ -48,7 +48,10 @@ export function SiteHeader() {
                 챗봇
               </Link>
             )}
-            <User className="size-[13pt]" strokeWidth={1.75} />
+            <Link href="/admin" className="inline-flex items-center gap-1.5 font-medium hover:underline">
+              <User className="size-[13pt]" strokeWidth={1.75} aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">관리자</span>
+            </Link>
           </>
         )}
         <ThemeToggle />
