@@ -42,5 +42,11 @@ Thumbs.db
 next-env.d.ts
 
 vault/
-backend/launcher/feature/data/
-saju/data/
+backend/spokes/launcher/feature/data/
+persona/data/
+
+# 공개하지 않는 경찰서 좌표와 그 좌표로 만든 파일
+backend/spokes/seoul/data/police_station.csv
+backend/spokes/seoul/data/derived data/_police_station.csv
+backend/spokes/seoul/data/derived data/merge.csv
+backend/spokes/seoul/data/derived data/seoul_map.html

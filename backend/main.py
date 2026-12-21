@@ -13,14 +13,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from launcher.feature.controller.feature_controller import router as feature_router
-from launcher.login.controller.login_controller import router as login_router
-from launcher.login.service.login_service import supabase_config
-from launcher.mail.controller.mail_controller import router as mail_router
-from launcher.mail.service.mail_service import MailService
-from seoul.controller.district_controller import router as seoul_router
-from seoul.controller.seoul_controller import router as seoul_state_router
-from titanic.controller.titanic_controller import router as titanic_router
+from spokes.launcher.feature.controller.feature_controller import (
+    router as feature_router,
+)
+from spokes.launcher.login.controller.login_controller import router as login_router
+from spokes.launcher.login.service.login_service import supabase_config
+from spokes.launcher.mail.controller.mail_controller import router as mail_router
+from spokes.launcher.mail.service.mail_service import MailService
+from spokes.launcher.persona.controller.persona_controller import (
+)
+from spokes.seoul.adapter.controller.district_controller import router as seoul_router
+from spokes.seoul.adapter.controller.seoul_controller import (
+    router as seoul_state_router,
+)
+from spokes.titanic.adapter.inbound.api.v1.router.titanic_router import (
+    router as titanic_router,
+)
 
 ENV_PATH = Path(__file__).with_name(".env")
 
