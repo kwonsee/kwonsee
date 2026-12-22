@@ -25,6 +25,9 @@ from spokes.launcher.mail.adapter.inbound.api.v1.router.mail_router import (
     router as mail_router,
 )
 from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
+from spokes.launcher.workspace.adapter.workspace_controller import (
+    router as workspace_router,
+)
 from spokes.launcher.persona.adapter.persona_controller import (
     router as persona_router,
 )
@@ -59,6 +62,7 @@ app.include_router(login_router)
 app.include_router(mail_router)
 app.include_router(admin_mail_router)
 app.include_router(persona_router)
+app.include_router(workspace_router)
 app.include_router(seoul_router)
 app.include_router(seoul_state_router)
 

@@ -83,7 +83,7 @@ function Box({ x, y, z = 0, w, d, h, color }: BoxProps) {
 
 type DiscProps = { x: number; y: number; z?: number; r: number; fill: string; opacity?: number };
 
-function Disc({ x, y, z = 0, r, fill, opacity }: DiscProps) {
+export function Disc({ x, y, z = 0, r, fill, opacity }: DiscProps) {
   const [cx, cy] = project(x, y, z);
   return <ellipse cx={cx} cy={cy} rx={r * 50.9} ry={r * 25.5} fill={fill} opacity={opacity} />;
 }
@@ -101,7 +101,7 @@ function Cylinder({ x, y, z = 0, r, h, color }: { x: number; y: number; z?: numb
   );
 }
 
-function Plant({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+export function Plant({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   const [cx, cy] = project(x, y);
   return (
     <g transform={`translate(${cx} ${cy}) scale(${size})`}>
@@ -132,7 +132,7 @@ function Seated({ x, y, character, shirt }: { x: number; y: number; character: C
 
 type WorkstationProps = { x: number; y: number; character: CharacterId; color: string; laptop: string };
 
-function Workstation({ x, y, character, color, laptop }: WorkstationProps) {
+export function Workstation({ x, y, character, color, laptop }: WorkstationProps) {
   const [logoX, logoY] = project(x + 1.15, y + 0.75, 1.42);
   return (
     <>
@@ -149,7 +149,7 @@ function Workstation({ x, y, character, color, laptop }: WorkstationProps) {
 }
 
 // 파티션 위 팀 간판. 글자는 x축 방향으로 기울인다.
-function Sign({ x, y, w, label, color }: { x: number; y: number; w: number; label: string; color: string }) {
+export function Sign({ x, y, w, label, color }: { x: number; y: number; w: number; label: string; color: string }) {
   const [tx, ty] = project(x + w / 2, y + 0.15, 2.95);
   return (
     <>
@@ -163,7 +163,7 @@ function Sign({ x, y, w, label, color }: { x: number; y: number; w: number; labe
   );
 }
 
-function Railing() {
+export function Railing() {
   const alongX = Array.from({ length: FLOOR_X / 2 + 1 }, (_, index) => index * 2);
   const alongY = Array.from({ length: FLOOR_Y / 2 + 1 }, (_, index) => index * 2);
   return (
@@ -183,7 +183,7 @@ function Railing() {
   );
 }
 
-function Floor() {
+export function Floor() {
   const linesX = Array.from({ length: FLOOR_X - 1 }, (_, index) => index + 1);
   return (
     <>
@@ -200,7 +200,7 @@ function Floor() {
 
 const BOOK_COLORS = ["#d9583c", "#3b7dd8", "#f0b54a", "#5d9446", "#8a5cc2", "#f3e6d6"];
 
-function Bookcase({ x }: { x: number }) {
+export function Bookcase({ x }: { x: number }) {
   return (
     <>
       <Box x={x} y={0.3} w={2.6} d={0.7} h={2.6} color="#a5673a" />
@@ -224,7 +224,7 @@ function Bookcase({ x }: { x: number }) {
   );
 }
 
-function Cafe() {
+export function Cafe() {
   return (
     <>
       <Box x={3.4} y={0.4} w={1.2} d={0.9} h={2.5} color="#4a4458" />
@@ -242,7 +242,7 @@ function Cafe() {
   );
 }
 
-function Lounge() {
+export function Lounge() {
   return (
     <>
       <Disc x={3.4} y={5.4} r={2.5} fill="#7fa8c9" opacity={0.75} />
@@ -258,7 +258,7 @@ function Lounge() {
   );
 }
 
-function GameZone() {
+export function GameZone() {
   return (
     <>
       {[
@@ -291,7 +291,7 @@ function GameZone() {
   );
 }
 
-function MeetingTable() {
+export function MeetingTable() {
   const seats = [5.5, 6.7, 7.9];
   return (
     <>
@@ -317,7 +317,7 @@ function MeetingTable() {
   );
 }
 
-function Elevator() {
+export function Elevator() {
   const front = 17.2;
   return (
     <>

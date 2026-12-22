@@ -1,4 +1,4 @@
-// 로그인 폼: 백엔드(/login)가 승인한 경우에만 세션을 저장하고 관리자 모드(/admin)로 이동한다.
+// 로그인 폼: 백엔드(/login, /workspace/me)가 승인한 경우에만 세션을 저장하고 관리자는 /admin, 팀원은 /workspace 로 이동한다.
 "use client"
 
 import { useState } from "react"
@@ -7,6 +7,7 @@ import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { apiUrl } from "@/lib/api"
 import { startGoogleLogin } from "@/lib/google-login"
+import { homePath, requestAccessLevel } from "@/lib/workspace-access"
 import { cn } from "@/lib/utils"
 import { useSessionStore } from "@/stores/session-store"
 
@@ -76,8 +77,16 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         return
       }
 
-      login({ accessToken, userId })
-      router.push("/admin")
+      let accessLevel
+      try {
+        accessLevel = await requestAccessLevel(accessToken)
+      } catch (cause) {
+        setError((cause as Error).message)
+        return
+      }
+
+      login({ accessToken, userId, accessLevel })
+      router.push(homePath(accessLevel))
     } catch {
       setError("백엔드 서버에 연결할 수 없어 로그인에 실패했습니다.")
     } finally {

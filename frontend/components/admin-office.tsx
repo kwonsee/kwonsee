@@ -25,15 +25,15 @@ const EMPLOYEES = TEAMS.flatMap((team) => team.employees.map((employee) => ({ ..
 const pillClass = "rounded-full bg-white/95 text-neutral-800 shadow-lg";
 
 // 캐릭터 머리부터 이름표까지를 덮는 위치 (그림 크기에 대한 %)
-function spotStyle(x: number, y: number) {
+export function spotStyle(x: number, y: number) {
   const [left, top] = project(x + 1, y + 0.2);
   return { left: `${(left / VIEW_WIDTH) * 100}%`, top: `${((top - 105) / VIEW_HEIGHT) * 100}%` };
 }
 
-const spotClass =
+export const spotClass =
   "group absolute flex h-[17.5%] w-[8%] -translate-x-1/2 items-end justify-center rounded-xl outline-none transition-opacity";
 
-function NameTag({ name, color }: { name: string; color: string }) {
+export function NameTag({ name, color }: { name: string; color: string }) {
   return (
     <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-neutral-800 shadow-md ring-neutral-900 transition-transform group-hover:scale-110 group-focus-visible:ring-2">
       <span className="size-2 rounded-full" style={{ backgroundColor: color }} />

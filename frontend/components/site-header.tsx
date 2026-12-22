@@ -7,6 +7,7 @@ import { Cctv, Home, User } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { SajuIcon, TitanicIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { homePath } from "@/lib/workspace-access";
 import { useSessionStore } from "@/stores/session-store";
 
 const navClass =
@@ -14,7 +15,7 @@ const navClass =
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const isLoggedIn = useSessionStore((state) => Boolean(state.session));
+  const accessLevel = useSessionStore((state) => state.session?.accessLevel ?? null);
 
   return (
     <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between bg-background px-4 py-3 text-base sm:py-4 sm:px-6 sm:text-[15pt]">
@@ -41,16 +42,16 @@ export function SiteHeader() {
       </div>
 
       <div className="flex items-center gap-3 whitespace-nowrap">
-        {isLoggedIn && (
+        {accessLevel && (
           <>
             {pathname !== "/chat" && (
               <Link href="/chat" className="font-medium hover:underline">
                 챗봇
               </Link>
             )}
-            <Link href="/admin" className="inline-flex items-center gap-1.5 font-medium hover:underline">
+            <Link href={homePath(accessLevel)} className="inline-flex items-center gap-1.5 font-medium hover:underline">
               <User className="size-[13pt]" strokeWidth={1.75} aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">관리자</span>
+              <span className="sr-only sm:not-sr-only">{accessLevel === "admin" ? "관리자" : "워크스페이스"}</span>
             </Link>
           </>
         )}

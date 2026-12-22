@@ -8,6 +8,7 @@ import type { LoginResponse } from "@/components/login-form";
 import { Button } from "@/components/ui/button";
 import { apiUrl } from "@/lib/api";
 import { GOOGLE_VERIFIER_KEY } from "@/lib/google-login";
+import { homePath, requestAccessLevel } from "@/lib/workspace-access";
 import { type Session, useSessionStore } from "@/stores/session-store";
 
 async function requestSession(): Promise<Session> {
@@ -37,7 +38,8 @@ async function requestSession(): Promise<Session> {
       typeof data.detail === "string" ? data.detail : "Google 로그인에 실패했습니다. 다시 시도해 주세요.",
     );
   }
-  return { accessToken: data.access_token, userId: data.user.id };
+  const accessLevel = await requestAccessLevel(data.access_token);
+  return { accessToken: data.access_token, userId: data.user.id, accessLevel };
 }
 
 export function GoogleCallback() {
@@ -54,7 +56,7 @@ export function GoogleCallback() {
     requestSession()
       .then((session) => {
         login(session);
-        router.replace("/admin");
+        router.replace(homePath(session.accessLevel));
       })
       .catch((cause: Error) => setError(cause.message));
   }, [login, router]);
