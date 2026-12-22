@@ -13,21 +13,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from spokes.launcher.feature.controller.feature_controller import (
+from spokes.launcher.feature.adapter.feature_controller import (
     router as feature_router,
 )
-from spokes.launcher.login.controller.login_controller import router as login_router
-from spokes.launcher.login.service.login_service import supabase_config
-from spokes.launcher.mail.controller.mail_controller import router as mail_router
-from spokes.launcher.mail.service.mail_service import MailService
-from spokes.launcher.persona.controller.persona_controller import (
+from spokes.launcher.login.adapter.login_controller import router as login_router
+from spokes.launcher.login.interactors.login_service import supabase_config
+from spokes.launcher.mail.adapter.inbound.api.v1.router.mail_router import (
+    router as mail_router,
+)
+from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
+from spokes.launcher.persona.adapter.persona_controller import (
     router as persona_router,
 )
-from spokes.seoul.adapter.controller.district_controller import router as seoul_router
-from spokes.seoul.adapter.controller.seoul_controller import (
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.district_controller import (
+    router as seoul_router,
+)
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_controller import (
     router as seoul_state_router,
 )
-from spokes.titanic.adapter.inbound.api.v1.router.titanic_router import (
+from spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import (
     router as titanic_router,
 )
 
