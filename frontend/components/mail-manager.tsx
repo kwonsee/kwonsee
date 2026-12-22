@@ -342,6 +342,9 @@ export function MailManager() {
           <button type="button" aria-pressed={view === "write"} onClick={() => setView("write")} className={tabClass(view === "write")}>
             메일 쓰기
           </button>
+          <Link href="/mail/address-book" className={tabClass(false)}>
+            주소록
+          </Link>
         </div>
       </div>
       <div className="mt-5">{view === "list" ? <MailList /> : <MailWrite />}</div>

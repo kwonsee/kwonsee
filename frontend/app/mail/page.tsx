@@ -1,8 +1,9 @@
 // 메일 관리 (/mail): 사무실의 메일 관리자 캐릭터 카드에서 들어온다. [메일 목록](기본)·[메일 쓰기]는 MailManager 가 백엔드(/mail/list, /send-email)를 거쳐 처리한다.
 
-import { ArrowLeft, Inbox, Paperclip, Send, UserRound } from "lucide-react";
+import { ArrowLeft, Inbox, Paperclip, Send } from "lucide-react";
 import Link from "next/link";
 import { MailManager } from "@/components/mail-manager";
+import { PixelCharacter, SPRITE_HEIGHT, SPRITE_WIDTH } from "@/components/pixel-character";
 
 const MAIL_INFO = [
   { icon: Inbox, label: "받는 주소", value: "sky@kwonsee.com" },
@@ -14,7 +15,7 @@ export default function MailPage() {
   return (
     <main className="flex-1 break-keep bg-neutral-950 px-4 py-8 text-neutral-100 sm:px-6">
       <div className="mx-auto max-w-4xl space-y-6">
-        <Link href="/" className="inline-flex items-center gap-1 text-sm text-neutral-400 hover:text-amber-300">
+        <Link href="/admin" className="inline-flex items-center gap-1 text-sm text-neutral-400 hover:text-amber-300">
           <ArrowLeft className="size-4" aria-hidden="true" />
           사무실로 돌아가기
         </Link>
@@ -23,11 +24,12 @@ export default function MailPage() {
           aria-label="메일 관리자"
           className="grid gap-6 rounded-2xl border border-amber-200/15 bg-neutral-900/70 p-5 sm:grid-cols-[10rem_1fr]"
         >
-          {/* 캐릭터는 임시 카드다. 이미지는 나중에 추가한다. */}
+          {/* 관리자 사무실 운영실의 메일 관리자와 같은 픽셀 캐릭터 (옷 색 = 운영실 색) */}
           <div className="overflow-hidden rounded-xl border border-amber-300/40 bg-neutral-900">
-            <div className="flex aspect-[4/5] flex-col items-center justify-center gap-2 bg-gradient-to-b from-amber-500/20 to-neutral-900 text-amber-200/50">
-              <UserRound className="size-12" aria-hidden="true" />
-              <span className="text-[11px]">캐릭터 준비 중</span>
+            <div className="flex aspect-[4/5] items-center justify-center bg-gradient-to-b from-amber-500/20 to-neutral-900">
+              <svg viewBox={`0 0 ${SPRITE_WIDTH} ${SPRITE_HEIGHT}`} className="h-[108px] w-24" aria-hidden="true">
+                <PixelCharacter character="mail" shirt="#5d9446" />
+              </svg>
             </div>
             <div className="border-t border-amber-200/15 px-3 py-2">
               <p className="text-sm font-bold text-amber-300">메일 관리자</p>

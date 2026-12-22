@@ -13,14 +13,33 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from launcher.feature.controller.feature_controller import router as feature_router
-from launcher.login.controller.login_controller import router as login_router
-from launcher.login.service.login_service import supabase_config
-from launcher.mail.controller.mail_controller import router as mail_router
-from launcher.mail.service.mail_service import MailService
-from seoul.controller.district_controller import router as seoul_router
-from seoul.controller.seoul_controller import router as seoul_state_router
-from titanic.controller.titanic_controller import router as titanic_router
+from spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import (
+    router as admin_mail_router,
+)
+from spokes.launcher.feature.adapter.feature_controller import (
+    router as feature_router,
+)
+from spokes.launcher.login.adapter.login_controller import router as login_router
+from spokes.launcher.login.interactors.login_service import supabase_config
+from spokes.launcher.mail.adapter.inbound.api.v1.router.mail_router import (
+    router as mail_router,
+)
+from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
+from spokes.launcher.workspace.adapter.workspace_controller import (
+    router as workspace_router,
+)
+from spokes.launcher.persona.adapter.persona_controller import (
+    router as persona_router,
+)
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.district_controller import (
+    router as seoul_router,
+)
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_controller import (
+    router as seoul_state_router,
+)
+from spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import (
+    router as titanic_router,
+)
 
 ENV_PATH = Path(__file__).with_name(".env")
 
@@ -41,6 +60,9 @@ app.include_router(titanic_router)
 app.include_router(feature_router)
 app.include_router(login_router)
 app.include_router(mail_router)
+app.include_router(admin_mail_router)
+app.include_router(persona_router)
+app.include_router(workspace_router)
 app.include_router(seoul_router)
 app.include_router(seoul_state_router)
 

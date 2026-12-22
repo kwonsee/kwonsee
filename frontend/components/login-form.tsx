@@ -1,4 +1,4 @@
-// 로그인 폼: 백엔드(/login)가 승인한 경우에만 세션을 저장하고 관리자 모드(/admin)로 이동한다.
+// 로그인 폼: 백엔드(/login, /workspace/me)가 승인한 경우에만 세션을 저장하고 관리자는 /admin, 팀원은 /workspace 로 이동한다.
 "use client"
 
 import { useState } from "react"
@@ -7,6 +7,7 @@ import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { apiUrl } from "@/lib/api"
 import { startGoogleLogin } from "@/lib/google-login"
+import { homePath, requestAccessLevel } from "@/lib/workspace-access"
 import { cn } from "@/lib/utils"
 import { useSessionStore } from "@/stores/session-store"
 
@@ -76,8 +77,16 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         return
       }
 
-      login({ accessToken, userId })
-      router.push("/admin")
+      let accessLevel
+      try {
+        accessLevel = await requestAccessLevel(accessToken)
+      } catch (cause) {
+        setError((cause as Error).message)
+        return
+      }
+
+      login({ accessToken, userId, accessLevel })
+      router.push(homePath(accessLevel))
     } catch {
       setError("백엔드 서버에 연결할 수 없어 로그인에 실패했습니다.")
     } finally {
@@ -103,13 +112,13 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
           <form className="p-6 md:p-8" onSubmit={handleSubmit}>
             <FieldGroup>
               <div className="flex flex-col items-center gap-2 text-center">
-                <h1 className="text-2xl font-bold">Welcome back</h1>
+                <h1 className="text-2xl font-bold">다시 오신 것을 환영합니다</h1>
                 <p className="text-balance text-muted-foreground">
-                  Login to your Acme Inc account
+                  kwonsee 계정으로 로그인하세요
                 </p>
               </div>
               <Field>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <FieldLabel htmlFor="email">이메일</FieldLabel>
                 <Input
                   id="email"
                   type="email"
@@ -121,12 +130,12 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               </Field>
               <Field>
                 <div className="flex items-center">
-                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                  <FieldLabel htmlFor="password">비밀번호</FieldLabel>
                   <a
                     href="#"
                     className="ml-auto text-sm underline-offset-2 hover:underline"
                   >
-                    Forgot your password?
+                    비밀번호를 잊으셨나요?
                   </a>
                 </div>
                 <Input
@@ -140,11 +149,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               {error && <FieldError>{error}</FieldError>}
               <Field>
                 <Button type="submit" disabled={loading}>
-                  {loading ? "Logging in..." : "Login"}
+                  {loading ? "로그인 중..." : "로그인"}
                 </Button>
               </Field>
               <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
-                Or continue with
+                또는 다른 계정으로 로그인
               </FieldSeparator>
               <Field className="grid grid-cols-3 gap-4">
                 <Button variant="outline" type="button">
@@ -154,7 +163,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                       fill="currentColor"
                     />
                   </svg>
-                  <span className="sr-only">Login with Apple</span>
+                  <span className="sr-only">Apple로 로그인</span>
                 </Button>
                 <Button variant="outline" type="button" onClick={handleGoogleLogin} disabled={loading}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -163,7 +172,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                       fill="currentColor"
                     />
                   </svg>
-                  <span className="sr-only">Login with Google</span>
+                  <span className="sr-only">Google로 로그인</span>
                 </Button>
                 <Button variant="outline" type="button">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -172,18 +181,18 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                       fill="currentColor"
                     />
                   </svg>
-                  <span className="sr-only">Login with Meta</span>
+                  <span className="sr-only">Meta로 로그인</span>
                 </Button>
               </Field>
               <FieldDescription className="text-center">
-                Don&apos;t have an account? <a href="#">Sign up</a>
+                계정이 없으신가요? <a href="#">회원가입</a>
               </FieldDescription>
             </FieldGroup>
           </form>
           <div className="relative hidden bg-muted md:block">
             <Image
               src="/placeholder.svg"
-              alt="Image"
+              alt="로그인 화면 이미지"
               fill
               unoptimized
               className="object-cover dark:brightness-[0.2] dark:grayscale"
@@ -192,8 +201,8 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         </CardContent>
       </Card>
       <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        계속 진행하면 <a href="#">이용약관</a> 및{" "}
+        <a href="#">개인정보처리방침</a>에 동의하게 됩니다.
       </FieldDescription>
     </div>
   )
