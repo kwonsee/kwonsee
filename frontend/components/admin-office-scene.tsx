@@ -24,7 +24,7 @@ export const TEAMS: Team[] = [
       { role: "타이타닉 분석가", task: "생존 예측", href: "/titanic", character: "titanic", x: 10.6, y: 2.4 },
       { role: "특성 엔지니어", task: "특성 테이블", href: "/features", character: "feature", x: 13.6, y: 2.4 },
       { role: "게이머", task: "게임개발실", href: "/admin/game", character: "cctv", x: 9.2, y: 6.9 },
-      { role: "지도 담당", task: "구별 지도", href: "/cctv#section-9", character: "map", x: 12.2, y: 6.9 },
+      { role: "보고 에이전트", task: "주가·날씨 보고", href: "/admin/report", character: "map", x: 12.2, y: 6.9 },
     ],
   },
   {

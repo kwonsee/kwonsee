@@ -17,6 +17,7 @@ from spokes.admin.game.adapter.game_controller import router as game_router
 from spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import (
     router as admin_mail_router,
 )
+from spokes.admin.report.adapter.report_controller import router as report_router
 from spokes.launcher.feature.adapter.feature_controller import (
     router as feature_router,
 )
@@ -63,6 +64,7 @@ app.include_router(login_router)
 app.include_router(mail_router)
 app.include_router(admin_mail_router)
 app.include_router(game_router)
+app.include_router(report_router)
 app.include_router(persona_router)
 app.include_router(workspace_router)
 app.include_router(seoul_router)
