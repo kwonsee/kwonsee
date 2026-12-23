@@ -1,9 +1,9 @@
-// 관리자 사무실: 직원을 누르면 맡은 페이지로 이동한다. 위쪽 버튼은 팀별로 보기, 아래쪽 입력창은 직원 찾기다.
+// 라운지: 관리자가 직원을 누르면 맡은 페이지로 이동한다. 팀원에게는 직원이 자물쇠로 잠겨 있다. 위쪽 버튼은 팀별로 보기, 아래쪽 입력창은 직원 찾기다.
 "use client";
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Search } from "lucide-react";
+import { Hammer, Lock, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,12 +13,14 @@ import {
   TEAMS,
   VIEW_HEIGHT,
   VIEW_WIDTH,
+  WORKSHOP,
   project,
   type TeamId,
 } from "@/components/admin-office-scene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useSessionStore } from "@/stores/session-store";
 
 const EMPLOYEES = TEAMS.flatMap((team) => team.employees.map((employee) => ({ ...employee, team })));
 
@@ -33,17 +35,19 @@ export function spotStyle(x: number, y: number) {
 export const spotClass =
   "group absolute flex h-[17.5%] w-[8%] -translate-x-1/2 items-end justify-center rounded-xl outline-none transition-opacity";
 
-export function NameTag({ name, color }: { name: string; color: string }) {
+export function NameTag({ name, color, locked = false }: { name: string; color: string; locked?: boolean }) {
   return (
     <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-neutral-800 shadow-md ring-neutral-900 transition-transform group-hover:scale-110 group-focus-visible:ring-2">
       <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
       {name}
+      {locked && <Lock className="size-3 text-neutral-500" aria-label="잠김" />}
     </span>
   );
 }
 
 export function AdminOffice() {
   const router = useRouter();
+  const isAdmin = useSessionStore((state) => state.session?.accessLevel === "admin");
   const [activeTeam, setActiveTeam] = useState<TeamId | null>(null);
   const [query, setQuery] = useState("");
 
@@ -51,7 +55,7 @@ export function AdminOffice() {
   const matches = keyword
     ? EMPLOYEES.filter(({ role, task, team }) => `${role} ${task} ${team.label}`.toLowerCase().includes(keyword))
     : [];
-  const target = matches.find((employee) => employee.href);
+  const target = isAdmin ? matches.find((employee) => employee.href) : undefined;
 
   function goToEmployee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,7 +64,7 @@ export function AdminOffice() {
 
   return (
     <main className="relative flex-1 overflow-hidden break-keep bg-[#b7a3d6]">
-      <h1 className="sr-only">관리자 사무실</h1>
+      <h1 className="sr-only">라운지</h1>
       <Skyline />
 
       {/* 좁은 화면에서는 그림을 줄이지 않고 옆으로 밀어서 본다. */}
@@ -69,22 +73,42 @@ export function AdminOffice() {
           <OfficeScene activeTeam={activeTeam} />
 
           <div className={spotClass} style={spotStyle(BOSS.x, BOSS.y)}>
-            <NameTag name="대표님 (나)" color="#2f3550" />
+            <NameTag name={isAdmin ? "대표님 (나)" : "대표님"} color="#2f3550" />
           </div>
+          <Link
+            href={WORKSHOP.href}
+            title="작업장으로 이동"
+            className={cn(spotClass, "w-[15%]", activeTeam && "opacity-30")}
+            style={spotStyle(18.3, WORKSHOP.desks[0].y)}
+          >
+            <NameTag name="작업장으로 이동" color={WORKSHOP.color} />
+          </Link>
           {EMPLOYEES.map(({ role, task, href, team, x, y }) => {
             const className = cn(spotClass, activeTeam && activeTeam !== team.id && "opacity-30");
-            return href ? (
+            return href && isAdmin ? (
               <Link key={role} href={href} title={task} className={className} style={spotStyle(x, y)}>
                 <NameTag name={role} color={team.color} />
               </Link>
             ) : (
-              <div key={role} title={task} className={className} style={spotStyle(x, y)}>
-                <NameTag name={`${role} · ${task}`} color={team.color} />
+              <div
+                key={role}
+                title={href ? "관리자만 들어갈 수 있습니다" : task}
+                className={cn(className, href && "cursor-not-allowed")}
+                style={spotStyle(x, y)}
+              >
+                <NameTag name={href ? role : `${role} · ${task}`} color={team.color} locked={Boolean(href)} />
               </div>
             );
           })}
         </div>
       </div>
+
+      <Button asChild className={cn(pillClass, "absolute right-4 top-16 hover:bg-white sm:right-6 md:top-4")}>
+        <Link href={WORKSHOP.href}>
+          <Hammer aria-hidden="true" />
+          작업장으로 이동
+        </Link>
+      </Button>
 
       <div
         role="group"
@@ -120,7 +144,7 @@ export function AdminOffice() {
                 const label = `${team.label} · ${role} · ${task}`;
                 return (
                   <li key={role}>
-                    {href ? (
+                    {href && isAdmin ? (
                       <Link href={href} className="block rounded-lg px-2 py-1 hover:bg-neutral-200">
                         {label}
                       </Link>

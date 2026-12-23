@@ -1,4 +1,4 @@
-// 관리자 사무실 그림: 아이소메트릭 SVG. 좌표는 바닥 칸(x: 오른쪽 아래, y: 왼쪽 아래, z: 위) 단위이고 뒤에 있는 것부터 그린다.
+// 라운지 그림: 아이소메트릭 SVG. 좌표는 바닥 칸(x: 오른쪽 아래, y: 왼쪽 아래, z: 위) 단위이고 뒤에 있는 것부터 그린다.
 
 import type { ReactNode } from "react";
 import { PixelCharacter, SPRITE_HEIGHT, SPRITE_WIDTH, type CharacterId } from "@/components/pixel-character";
@@ -40,7 +40,7 @@ export const TEAMS: Team[] = [
     id: "operations",
     label: "운영실",
     color: "#5d9446",
-    employees: [{ role: "메일 관리자", task: "메일 관리", href: "/mail", character: "mail", x: 18.2, y: 10.6 }],
+    employees: [{ role: "메일 관리자", task: "메일 관리", href: "/mail", character: "mail", x: 18.2, y: 12.8 }],
   },
   {
     id: "lobby",
@@ -50,7 +50,18 @@ export const TEAMS: Team[] = [
   },
 ];
 
-export const BOSS = { x: 18.2, y: 3.2 };
+export const BOSS = { x: 18.4, y: 7.2 };
+
+// 팀원들의 자리. 직원이 없는 구역이라 TEAMS 와 따로 두고, 누르면 작업장으로 간다.
+export const WORKSHOP = {
+  label: "작업장",
+  color: "#1f8a86",
+  href: "/workshop",
+  desks: [
+    { x: 16.9, y: 2.6 },
+    { x: 19.4, y: 2.6 },
+  ],
+};
 
 export const VIEW_WIDTH = 1600;
 export const VIEW_HEIGHT = 900;
@@ -130,14 +141,15 @@ function Seated({ x, y, character, shirt }: { x: number; y: number; character: C
   );
 }
 
-type WorkstationProps = { x: number; y: number; character: CharacterId; color: string; laptop: string };
+// character 가 없으면 빈 책상이다.
+type WorkstationProps = { x: number; y: number; character?: CharacterId; color: string; laptop: string };
 
 export function Workstation({ x, y, character, color, laptop }: WorkstationProps) {
   const [logoX, logoY] = project(x + 1.15, y + 0.75, 1.42);
   return (
     <>
       <Disc x={x + 1.1} y={y + 0.6} r={1.35} fill="#7a3d1c" opacity={0.12} />
-      <Seated x={x + 1} y={y - 0.35} character={character} shirt={color} />
+      {character && <Seated x={x + 1} y={y - 0.35} character={character} shirt={color} />}
       <Box x={x} y={y} w={0.25} d={1.2} h={0.9} color="#ead9c4" />
       <Box x={x + DESK_WIDTH - 0.25} y={y} w={0.25} d={1.2} h={0.9} color="#ead9c4" />
       <Box x={x} y={y} z={0.9} w={DESK_WIDTH} d={1.2} h={0.14} color="#fff6ea" />
@@ -342,6 +354,18 @@ function BossDesk() {
   );
 }
 
+function Workshop({ dimmed }: { dimmed: boolean }) {
+  return (
+    <g opacity={dimmed ? 0.25 : 1} className="transition-opacity">
+      <Disc x={19.2} y={3} r={2.6} fill="#8fd0c8" opacity={0.7} />
+      <Sign x={17.7} y={1.1} w={3} label={WORKSHOP.label} color={WORKSHOP.color} />
+      {WORKSHOP.desks.map((desk) => (
+        <Workstation key={desk.x} x={desk.x} y={desk.y} color={WORKSHOP.color} laptop={shade(WORKSHOP.color, 25)} />
+      ))}
+    </g>
+  );
+}
+
 function TeamZone({ team, dimmed, children }: { team: Team; dimmed: boolean; children?: ReactNode }) {
   return (
     <g opacity={dimmed ? 0.25 : 1} className="transition-opacity">
@@ -389,7 +413,8 @@ export function OfficeScene({ activeTeam }: { activeTeam: TeamId | null }) {
         <Disc x={12.8} y={5.3} r={3.9} fill="#8fb9ea" opacity={0.6} />
         <Sign x={11.7} y={1} w={3} label={analysis.label} color={analysis.color} />
       </TeamZone>
-      <Plant x={17.4} y={2.6} size={0.9} />
+      <Plant x={16.3} y={1.9} size={0.9} />
+      <Workshop dimmed={activeTeam !== null} />
       <BossDesk />
       <Elevator />
       <Plant x={5} y={16.9} />
@@ -398,17 +423,17 @@ export function OfficeScene({ activeTeam }: { activeTeam: TeamId | null }) {
         <Sign x={6} y={13.4} w={2.8} label={lobby.label} color={lobby.color} />
       </TeamZone>
       <TeamZone team={operations} dimmed={isDimmed(operations)}>
-        <Disc x={19.3} y={11} r={2} fill="#b5d79a" opacity={0.75} />
-        <Sign x={17.9} y={9.3} w={2.8} label={operations.label} color={operations.color} />
+        <Disc x={19.3} y={13.2} r={2} fill="#b5d79a" opacity={0.75} />
+        <Sign x={17.9} y={11.5} w={2.8} label={operations.label} color={operations.color} />
       </TeamZone>
       <TeamZone team={consulting} dimmed={isDimmed(consulting)}>
         <Disc x={12.5} y={14.1} r={2.7} fill="#f3a58c" opacity={0.6} />
         <Sign x={10.6} y={12.4} w={3} label={consulting.label} color={consulting.color} />
       </TeamZone>
-      <Plant x={21.3} y={8} />
+      <Plant x={21.2} y={10.4} />
       <Plant x={11.5} y={17.3} />
       <Plant x={20.2} y={16.9} size={1.2} />
-      <Plant x={20.9} y={15.2} size={1.2} />
+      <Plant x={16.8} y={17} size={1.2} />
     </svg>
   );
 }

@@ -1,0 +1,324 @@
+// 작업장 그림: 위에서 내려다본 강의실 SVG. 방 네 곳에 팀원이 한 명씩 앉고, 가운데에 휴게실과 회의실이 있다.
+
+import type { Ref } from "react";
+import { PixelCharacter, type CharacterId } from "@/components/pixel-character";
+
+// 백엔드 페이로드 형식 (backend/spokes/launcher/workspace/domain/workspace_model.py 의 WorkspaceMember, WorkspaceTeam)
+export type WorkshopCharacter = Exclude<CharacterId, "boss">;
+export type WorkspaceMember = {
+  id: number;
+  name: string;
+  role: string;
+  is_me: boolean;
+  workshop_room: "AA" | "DBA" | "DEV" | "FE" | null;
+  job_title: string | null;
+  workshop_character: WorkshopCharacter | null;
+};
+export type WorkspaceTeam = { team: string; members: WorkspaceMember[] };
+
+const WIDTH = 1440;
+const HEIGHT = 800;
+const ROOM_WIDTH = 444;
+const ROOM_HEIGHT = 306;
+
+// id 가 백엔드의 workshop_room 과 같은 팀원이 앉는다. doorX 는 가운데 통로 쪽 벽이다.
+type Room = {
+  id: NonNullable<WorkspaceMember["workshop_room"]>;
+  label: string;
+  x: number;
+  y: number;
+  doorX: number;
+  floor: string;
+  shirt: string;
+  // 팀원이 캐릭터를 고르기 전에 쓰는 기본 캐릭터
+  character: WorkshopCharacter;
+};
+
+export const ROOMS: Room[] = [
+  { id: "AA", label: "AA 아키텍트", x: 36, y: 26, doorX: 474, floor: "#c9dfb4", shirt: "#5d9446", character: "feature" },
+  { id: "DBA", label: "DBA DB 관리자", x: 960, y: 26, doorX: 954, floor: "#bfdcee", shirt: "#3b7dd8", character: "persona" },
+  { id: "DEV", label: "DEV 서버 개발자", x: 36, y: 344, doorX: 474, floor: "#f8d8a4", shirt: "#e0633f", character: "titanic" },
+  { id: "FE", label: "FE 프론트 엔지니어", x: 960, y: 344, doorX: 954, floor: "#dccbed", shirt: "#8a5cc2", character: "guide" },
+];
+const SEAT_SCALE = 1.5;
+const BOOK_COLORS = ["#d9583c", "#3b7dd8", "#f0b54a", "#5d9446", "#8a5cc2"];
+
+function Board({ x, y, label }: { x: number; y: number; label: string }) {
+  const width = label.length * 17 + 28;
+  return (
+    <g>
+      <rect x={x - width / 2} y={y} width={width} height="36" rx="5" fill="#2f4a3c" stroke="#1f3329" strokeWidth="3" />
+      <text x={x} y={y + 25} textAnchor="middle" fontSize="19" fontWeight="700" fill="#fff6dc">
+        {label}
+      </text>
+    </g>
+  );
+}
+
+function Plant({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`} shapeRendering="crispEdges">
+      <path d="M-4-30h8v8h12v8h-8v8h-16v-8h-12v-8h12z" fill="#3f8a42" />
+      <path d="M-16-26h8v8h-8zM8-30h8v8h-8zM-4-36h8v12h-8z" fill="#67b35c" />
+      <path d="M-12-6h24v6h-4v14h-16v-14h-4z" fill="#f3dcc0" />
+      <path d="M-12-6h24v5h-24z" fill="#a5673a" />
+    </g>
+  );
+}
+
+function Bookcase({ x, y }: { x: number; y: number }) {
+  return (
+    <g shapeRendering="crispEdges">
+      <rect x={x} y={y} width="40" height="78" fill="#8d5430" />
+      {[0, 1, 2].map((row) => (
+        <g key={row}>
+          <rect x={x + 4} y={y + 5 + row * 24} width="32" height="20" fill="#5b331b" />
+          {[0, 1, 2, 3, 4].map((book) => (
+            <rect
+              key={book}
+              x={x + 5 + book * 6}
+              y={y + 8 + row * 24 + ((book + row) % 2) * 3}
+              width="5"
+              height={17 - ((book + row) % 2) * 3}
+              fill={BOOK_COLORS[(book + row * 2) % BOOK_COLORS.length]}
+            />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function RoomWindow({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <rect x={x} y={y} width="78" height="26" fill="#7cc4dc" stroke="#fff6e2" strokeWidth="4" />
+      <path d={`M${x + 12} ${y + 22}l16-18h10l-16 18zM${x + 50} ${y + 22}l16-18h6l-16 18z`} fill="#d8f2fa" />
+      <path d={`M${x + 39} ${y}v26`} stroke="#fff6e2" strokeWidth="4" />
+    </g>
+  );
+}
+
+// x 는 책상 가운데, y 는 앉은 사람의 머리 위쪽이다.
+function Desk({ x, y }: { x: number; y: number }) {
+  return (
+    <g shapeRendering="crispEdges">
+      <rect x={x - 60} y={y + 46} width="120" height="22" fill="#f0a95c" />
+      <rect x={x - 60} y={y + 68} width="120" height="18" fill="#b96f35" />
+      <rect x={x - 60} y={y + 64} width="120" height="4" fill="#ffd08f" />
+      <rect x={x - 50} y={y + 22} width="38" height="28" fill="#2b3a4a" />
+      <rect x={x - 46} y={y + 26} width="30" height="20" fill="#3f7f96" />
+      <path d={`M${x - 43} ${y + 31}h16M${x - 43} ${y + 37}h22`} stroke="#aee9f2" strokeWidth="3" />
+      <rect x={x - 35} y={y + 50} width="8" height="6" fill="#2b3a4a" />
+      <rect x={x + 48} y={y + 50} width="8" height="9" fill="#fff" />
+    </g>
+  );
+}
+
+type SeatProps = {
+  x: number;
+  y: number;
+  member: WorkspaceMember;
+  character: CharacterId;
+  shirt: string;
+  findCount: number;
+  meRef: Ref<SVGGElement>;
+};
+
+export function seatLabel(member: WorkspaceMember): string {
+  return [member.job_title, member.name, member.is_me && "(나)"].filter(Boolean).join(" ");
+}
+
+function Seat({ x, y, member, character, shirt, findCount, meRef }: SeatProps) {
+  const label = seatLabel(member);
+  const width = label.length * 15 + 34;
+  return (
+    <g ref={member.is_me ? meRef : undefined}>
+      <title>{[member.name, member.role].filter(Boolean).join(" · ")}</title>
+      <g transform={`translate(${x - 6} ${y}) scale(3.2)`}>
+        <PixelCharacter character={character} shirt={shirt} />
+      </g>
+      <Desk x={x} y={y} />
+      <rect
+        x={x - width / 2}
+        y={y + 78}
+        width={width}
+        height="26"
+        rx="6"
+        fill={member.is_me ? "#dcfbe9" : "#fffaf0"}
+        stroke={member.is_me ? "#17a673" : "#d8c3ab"}
+        strokeWidth={member.is_me ? 3 : 1.5}
+      />
+      <text x={x} y={y + 97} textAnchor="middle" fontSize="17" fontWeight="600" fill="#2f2a35">
+        {label}
+      </text>
+      {member.is_me && findCount > 0 && (
+        <g key={findCount} className="animate-bounce [animation-iteration-count:4]">
+          <path d={`M${x + 6} ${y - 26}h28l-14 20z`} fill="#17a673" stroke="#fff" strokeWidth="3" />
+        </g>
+      )}
+    </g>
+  );
+}
+
+type SeatContext = { findCount: number; meRef: Ref<SVGGElement> };
+
+type TeamRoomProps = { room: Room; member: WorkspaceMember | undefined } & SeatContext;
+
+function TeamRoom({ room, member, ...context }: TeamRoomProps) {
+  const onLeft = room.x < WIDTH / 2;
+  return (
+    <g>
+      <rect x={room.x} y={room.y} width={ROOM_WIDTH} height={ROOM_HEIGHT} fill={room.floor} />
+      <rect x={room.x} y={room.y} width={ROOM_WIDTH} height={ROOM_HEIGHT} fill="url(#workshop-tiles)" />
+      <rect x={room.x} y={room.y} width={ROOM_WIDTH} height="22" fill="#5b331b" opacity=".12" />
+      <rect x={room.x} y={room.y} width={ROOM_WIDTH} height={ROOM_HEIGHT} fill="none" stroke="#fff1d2" strokeWidth="12" />
+      <path d={`M${room.x - 6} ${room.y + ROOM_HEIGHT + 8}h${ROOM_WIDTH + 12}`} stroke="#8d5a3a" strokeWidth="5" />
+      <rect x={room.doorX} y={room.y + 120} width="12" height="68" fill="#eab878" />
+      <RoomWindow x={room.x + 46} y={room.y - 4} />
+      <RoomWindow x={room.x + ROOM_WIDTH - 124} y={room.y - 4} />
+      <Bookcase x={onLeft ? room.x + 8 : room.x + ROOM_WIDTH - 48} y={room.y + 148} />
+      <Plant x={onLeft ? room.x + 28 : room.x + ROOM_WIDTH - 28} y={room.y + 76} />
+      <Board x={room.x + ROOM_WIDTH / 2} y={room.y + 18} label={room.label} />
+      <g transform={`translate(${room.x + ROOM_WIDTH / 2} ${room.y + 98}) scale(${SEAT_SCALE})`}>
+        {member ? (
+          <Seat x={0} y={0} member={member} character={member.workshop_character ?? room.character} shirt={room.shirt} {...context} />
+        ) : (
+          <Desk x={0} y={0} />
+        )}
+      </g>
+    </g>
+  );
+}
+
+function BreakRoom() {
+  return (
+    <g>
+      <rect x="534" y="26" width="372" height="190" fill="#f6cfc4" />
+      <rect x="534" y="26" width="372" height="190" fill="url(#workshop-tiles)" />
+      <rect x="534" y="26" width="372" height="22" fill="#5b331b" opacity=".12" />
+      <rect x="534" y="26" width="372" height="190" fill="none" stroke="#fff1d2" strokeWidth="12" />
+      <path d="M528 224h384" stroke="#8d5a3a" strokeWidth="5" />
+      <RoomWindow x={556} y={22} />
+      <RoomWindow x={806} y={22} />
+
+      <ellipse cx="712" cy="160" rx="118" ry="44" fill="#e58f86" />
+      <ellipse cx="712" cy="160" rx="102" ry="35" fill="none" stroke="#fff1d2" strokeWidth="3" strokeDasharray="10 7" />
+      <Sofa x={644} y={86} />
+
+      <g shapeRendering="crispEdges">
+        {/* 음료 자판기 */}
+        <rect x="548" y="66" width="56" height="88" fill="#c9433f" />
+        <rect x="553" y="72" width="34" height="56" fill="#23384f" />
+        {[0, 1, 2].map((row) =>
+          [0, 1, 2].map((can) => (
+            <rect
+              key={`${row}-${can}`}
+              x={556 + can * 10}
+              y={75 + row * 18}
+              width="7"
+              height="13"
+              fill={BOOK_COLORS[(row * 2 + can) % BOOK_COLORS.length]}
+            />
+          )),
+        )}
+        <rect x="592" y="80" width="7" height="14" fill="#ffd34d" />
+        <rect x="553" y="134" width="46" height="12" fill="#6d211f" />
+
+        {/* 커피 바: 커피 머신, 컵, 도넛 */}
+        <rect x="800" y="102" width="94" height="16" fill="#fff6ea" />
+        <rect x="800" y="118" width="94" height="30" fill="#a5673a" />
+        <path d="M831 118v30M862 118v30" stroke="#7d4a28" strokeWidth="3" />
+        <rect x="806" y="70" width="36" height="36" fill="#4a4458" />
+        <rect x="811" y="75" width="26" height="9" fill="#9be0e8" />
+        <rect x="818" y="94" width="12" height="12" fill="#fff" />
+        <rect x="850" y="94" width="10" height="12" fill="#e0633f" />
+        <rect x="864" y="94" width="10" height="12" fill="#3b7dd8" />
+      </g>
+      <circle cx="884" cy="102" r="7" fill="#f2a0b8" stroke="#c98247" strokeWidth="2" />
+      <circle cx="884" cy="102" r="2" fill="#fff6ea" />
+      <path d="M820 66q-4-6 0-11t0-10M829 66q-4-6 0-11t0-10" fill="none" stroke="#fff" strokeWidth="3" opacity=".8" />
+
+      {/* 빈백과 간식 테이블 */}
+      <ellipse cx="626" cy="176" rx="23" ry="18" fill="#5d9446" />
+      <ellipse cx="626" cy="170" rx="15" ry="10" fill="#7dab4b" />
+      <ellipse cx="798" cy="176" rx="23" ry="18" fill="#8a5cc2" />
+      <ellipse cx="798" cy="170" rx="15" ry="10" fill="#a583d6" />
+      <ellipse cx="712" cy="173" rx="44" ry="21" fill="#a5673a" />
+      <ellipse cx="712" cy="168" rx="44" ry="21" fill="#fbe0b0" stroke="#c98247" strokeWidth="3" />
+      <circle cx="692" cy="167" r="7" fill="#fff" />
+      <circle cx="692" cy="167" r="4" fill="#6b4429" />
+      <circle cx="732" cy="169" r="7" fill="#fff" />
+      <circle cx="732" cy="169" r="4" fill="#6b4429" />
+      <ellipse cx="712" cy="162" rx="10" ry="6" fill="#d9583c" />
+
+      <Plant x={568} y={204} />
+      <Plant x={872} y={204} />
+      <Board x={720} y={34} label="휴게실" />
+    </g>
+  );
+}
+
+function MeetingRoom() {
+  return (
+    <g>
+      <rect x="538" y="262" width="364" height="372" rx="34" fill="#a583ad" stroke="#6d4a78" strokeWidth="5" />
+      <rect x="550" y="274" width="340" height="348" rx="26" fill="none" stroke="#e9d8ee" strokeWidth="4" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((seat) => (
+        <g key={seat} transform={`rotate(${seat * 45} 720 466)`}>
+          <rect x="696" y="326" width="48" height="44" rx="10" fill="#4d3560" stroke="#36234a" strokeWidth="4" />
+        </g>
+      ))}
+      <circle cx="720" cy="470" r="104" fill="#a5673a" />
+      <circle cx="720" cy="464" r="104" fill="#fbe0b0" stroke="#c98247" strokeWidth="5" />
+      <Plant x={720} y={474} />
+      <Board x={720} y={280} label="중앙 회의실" />
+    </g>
+  );
+}
+
+function Sofa({ x, y = 696 }: { x: number; y?: number }) {
+  return (
+    <g transform={`translate(0 ${y - 696})`} shapeRendering="crispEdges">
+      <rect x={x} y="696" width="136" height="48" fill="#345a70" />
+      <rect x={x + 12} y="702" width="112" height="16" fill="#4f8299" />
+      <rect x={x + 12} y="720" width="54" height="18" fill="#6ba3b8" />
+      <rect x={x + 70} y="720" width="54" height="18" fill="#6ba3b8" />
+      <rect x={x + 16} y="708" width="16" height="16" fill="#ffd08f" />
+      <rect x={x + 104} y="708" width="16" height="16" fill="#ffd08f" />
+    </g>
+  );
+}
+
+export function WorkshopScene({ team, ...context }: { team: WorkspaceTeam } & SeatContext) {
+  return (
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block w-full" aria-hidden="true">
+      <defs>
+        <pattern id="workshop-wood" width="160" height="40" patternUnits="userSpaceOnUse">
+          <rect width="160" height="40" fill="#eab878" />
+          <path d="M0 0H160M0 20H160M40 0V20M120 20V40" stroke="#c98b4e" strokeOpacity=".45" strokeWidth="2" />
+        </pattern>
+        <pattern id="workshop-tiles" width="32" height="32" patternUnits="userSpaceOnUse">
+          <path d="M0 0H32M0 0V32" stroke="#fff" strokeOpacity=".35" strokeWidth="2" />
+        </pattern>
+      </defs>
+      <rect x="3" y="3" width={WIDTH - 6} height={HEIGHT - 6} rx="14" fill="url(#workshop-wood)" stroke="#8d5a3a" strokeWidth="6" />
+      <rect x="11" y="11" width={WIDTH - 22} height={HEIGHT - 22} rx="8" fill="none" stroke="#fff1d2" strokeWidth="10" />
+      <rect x="636" y={HEIGHT - 22} width="168" height="20" fill="#b98a5c" />
+
+      <BreakRoom />
+      <MeetingRoom />
+      {ROOMS.map((room) => (
+        <TeamRoom key={room.id} room={room} member={team.members.find((member) => member.workshop_room === room.id)} {...context} />
+      ))}
+
+      <Plant x={70} y={730} />
+      <Sofa x={122} />
+      <Plant x={310} y={730} />
+      <Board x={720} y={694} label="공용 로비" />
+      <Plant x={1130} y={730} />
+      <Sofa x={1182} />
+      <Plant x={1370} y={730} />
+    </svg>
+  );
+}

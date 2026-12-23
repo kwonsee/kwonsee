@@ -1,4 +1,4 @@
-// 로그인 폼: 백엔드(/login, /workspace/me)가 승인한 경우에만 세션을 저장하고 관리자는 /admin, 팀원은 /workspace 로 이동한다.
+// 로그인 폼: 백엔드(/login, /workspace/me)가 승인한 경우에만 세션을 저장하고 관리자는 /admin, 팀원은 /workshop 으로 이동한다.
 "use client"
 
 import { useState } from "react"

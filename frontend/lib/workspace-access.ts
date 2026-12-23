@@ -22,7 +22,7 @@ export async function requestAccessLevel(accessToken: string): Promise<AccessLev
   return data.access_level;
 }
 
-// 로그인 후 처음 보여 줄 화면
+// 로그인 후 처음 보여 줄 화면: 관리자는 라운지, 팀원은 작업장
 export function homePath(accessLevel: AccessLevel): string {
-  return accessLevel === "admin" ? "/admin" : "/workspace";
+  return accessLevel === "admin" ? "/admin" : "/workshop";
 }

@@ -54,7 +54,7 @@ export function PersonaAdmin() {
       <div className="mx-auto max-w-4xl space-y-6">
         <Link href="/admin" className="inline-flex items-center gap-1 text-sm text-neutral-400 hover:text-amber-300">
           <ArrowLeft className="size-4" aria-hidden="true" />
-          관리자 사무실로 돌아가기
+          라운지로 돌아가기
         </Link>
 
         <section className="flex items-center gap-5 rounded-2xl border border-amber-200/15 bg-neutral-900/70 p-5">
