@@ -1,5 +1,5 @@
 // 앱 런처: 상단 내비게이션 오른쪽의 격자 버튼을 누르면 사이트 안의 기능을 아이콘 격자로 보여 준다.
-// 사이트 안 페이지로 이동하는 링크만 둔다. 데이터 입출력(fetch)은 넣지 않는다.
+// 사이트 안 페이지로 이동하는 링크만 둔다. 로그아웃하면 작업장에서도 나간다.
 "use client";
 
 import Link from "next/link";
@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { GripIcon, LogIn, LogOut, Wrench } from "lucide-react";
 import { SajuIcon } from "@/components/icons";
 import { useSessionStore } from "@/stores/session-store";
+import { leaveWorkshop } from "@/stores/workshop-store";
 
 const APPS: { label: string; href: string; icon: ReactNode }[] = [
   { label: "피처 작업", href: "/features", icon: <Wrench className="size-6" strokeWidth={1.75} /> },
@@ -26,6 +27,8 @@ export function AppLauncher() {
   const logout = useSessionStore((state) => state.logout);
 
   function handleLogout() {
+    const session = useSessionStore.getState().session;
+    if (session?.accessLevel === "member") void leaveWorkshop(session.accessToken);
     setOpen(false);
     logout();
     router.push("/");

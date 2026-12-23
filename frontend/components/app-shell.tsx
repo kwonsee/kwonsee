@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { MailDialog } from "@/components/mail-dialog";
 import { RemoteFooter } from "@/components/remote-nav";
 import { SiteHeader } from "@/components/site-header";
+import { WorkshopPresence } from "@/components/workshop-presence";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const isChat = usePathname() === "/chat";
@@ -17,6 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {!isChat && <RemoteFooter />}
       </div>
       <MailDialog />
+      <WorkshopPresence />
     </>
   );
 }

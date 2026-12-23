@@ -1,7 +1,11 @@
-// 작업장 그림: 위에서 내려다본 강의실 SVG. 방 네 곳에 팀원이 한 명씩 앉고, 가운데에 휴게실과 회의실이 있다.
+// 작업장 그림: 위에서 내려다본 강의실 SVG. 방 네 곳에 책상이 있고, 접속한 팀원의 캐릭터만 나타나 돌아다닌다.
 
-import type { Ref } from "react";
-import { PixelCharacter, type CharacterId } from "@/components/pixel-character";
+"use client";
+
+import { useImperativeHandle } from "react";
+import type { MouseEvent, Ref } from "react";
+import { PixelCharacter, SPRITE_HEIGHT, SPRITE_WIDTH, type CharacterId } from "@/components/pixel-character";
+import { useWalkers, type WalkerView } from "@/lib/use-walkers";
 
 // 백엔드 페이로드 형식 (backend/spokes/launcher/workspace/domain/workspace_model.py 의 WorkspaceMember, WorkspaceTeam)
 export type WorkshopCharacter = Exclude<CharacterId, "boss">;
@@ -13,6 +17,9 @@ export type WorkspaceMember = {
   workshop_room: "AA" | "DBA" | "DEV" | "FE" | null;
   job_title: string | null;
   workshop_character: WorkshopCharacter | null;
+  is_online: boolean;
+  x: number | null;
+  y: number | null;
 };
 export type WorkspaceTeam = { team: string; members: WorkspaceMember[] };
 
@@ -41,6 +48,16 @@ export const ROOMS: Room[] = [
   { id: "FE", label: "FE 프론트 엔지니어", x: 960, y: 344, doorX: 954, floor: "#dccbed", shirt: "#8a5cc2", character: "guide" },
 ];
 const SEAT_SCALE = 1.5;
+const CHARACTER_SCALE = 4.8;
+const BOUNDS = { left: 45, top: 110, right: 1395, bottom: 765 };
+const ENTRANCE = { x: 720, y: 790 };
+const DESK_LINES = [253, 571];
+
+// 자리에 앉았을 때 발의 위치. 책상 뒤에 가려진다.
+function seatOf(member: WorkspaceMember) {
+  const room = ROOMS.find((item) => item.id === member.workshop_room);
+  return room ? { x: room.x + ROOM_WIDTH / 2 + 29, y: room.y + 184 } : null;
+}
 const BOOK_COLORS = ["#d9583c", "#3b7dd8", "#f0b54a", "#5d9446", "#8a5cc2"];
 
 function Board({ x, y, label }: { x: number; y: number; label: string }) {
@@ -115,57 +132,63 @@ function Desk({ x, y }: { x: number; y: number }) {
   );
 }
 
-type SeatProps = {
-  x: number;
-  y: number;
-  member: WorkspaceMember;
-  character: CharacterId;
-  shirt: string;
-  findCount: number;
-  meRef: Ref<SVGGElement>;
-};
-
 export function seatLabel(member: WorkspaceMember): string {
   return [member.job_title, member.name, member.is_me && "(나)"].filter(Boolean).join(" ");
 }
 
-function Seat({ x, y, member, character, shirt, findCount, meRef }: SeatProps) {
+// 책상과 이름표. 접속하지 않은 팀원의 이름표는 흐리게 보인다.
+function Seat({ member }: { member: WorkspaceMember }) {
   const label = seatLabel(member);
-  const width = label.length * 15 + 34;
+  const width = label.length * 15 + 50;
+  const isMine = member.is_me && member.is_online;
   return (
-    <g ref={member.is_me ? meRef : undefined}>
-      <title>{[member.name, member.role].filter(Boolean).join(" · ")}</title>
-      <g transform={`translate(${x - 6} ${y}) scale(3.2)`}>
-        <PixelCharacter character={character} shirt={shirt} />
-      </g>
-      <Desk x={x} y={y} />
+    <g>
+      <title>{`${label} · ${member.is_online ? "접속 중" : "미접속"}`}</title>
+      <Desk x={0} y={0} />
       <rect
-        x={x - width / 2}
-        y={y + 78}
+        x={-width / 2}
+        y={78}
         width={width}
         height="26"
         rx="6"
-        fill={member.is_me ? "#dcfbe9" : "#fffaf0"}
-        stroke={member.is_me ? "#17a673" : "#d8c3ab"}
-        strokeWidth={member.is_me ? 3 : 1.5}
+        fill={isMine ? "#dcfbe9" : member.is_online ? "#fffaf0" : "#e4ddd2"}
+        stroke={isMine ? "#17a673" : "#d8c3ab"}
+        strokeWidth={isMine ? 3 : 1.5}
       />
-      <text x={x} y={y + 97} textAnchor="middle" fontSize="17" fontWeight="600" fill="#2f2a35">
+      <circle cx={-width / 2 + 14} cy={91} r="4.5" fill={member.is_online ? "#17a673" : "#9a938c"} />
+      <text x={7} y={97} textAnchor="middle" fontSize="17" fontWeight="600" fill={member.is_online ? "#2f2a35" : "#7d766f"}>
         {label}
       </text>
-      {member.is_me && findCount > 0 && (
-        <g key={findCount} className="animate-bounce [animation-iteration-count:4]">
-          <path d={`M${x + 6} ${y - 26}h28l-14 20z`} fill="#17a673" stroke="#fff" strokeWidth="3" />
-        </g>
+    </g>
+  );
+}
+
+type WalkerProps = { member: WorkspaceMember; view: WalkerView; attach: (id: number, node: SVGGElement | null) => void };
+
+// 원점이 발끝이다. 위치는 useWalkers 가 매 프레임 바꾼다.
+function Walker({ member, view, attach }: WalkerProps) {
+  const room = ROOMS.find((item) => item.id === member.workshop_room);
+  if (!room) return null;
+  const width = member.name.length * 17 + 20;
+  return (
+    <g ref={(node) => attach(member.id, node)} className="pointer-events-none">
+      {view.away && <ellipse rx="30" ry="8" fill="#5b331b" opacity=".22" />}
+      <g transform={`translate(${(-SPRITE_WIDTH * CHARACTER_SCALE) / 2} ${-SPRITE_HEIGHT * CHARACTER_SCALE}) scale(${CHARACTER_SCALE})`}>
+        <PixelCharacter character={member.workshop_character ?? room.character} shirt={room.shirt} />
+      </g>
+      {view.away && (
+        <>
+          <rect x={-width / 2} y="6" width={width} height="25" rx="6" fill={member.is_me ? "#17a673" : "#2f2a35"} opacity=".9" />
+          <text y="24" textAnchor="middle" fontSize="16" fontWeight="600" fill="#fff">
+            {member.name}
+          </text>
+        </>
       )}
     </g>
   );
 }
 
-type SeatContext = { findCount: number; meRef: Ref<SVGGElement> };
-
-type TeamRoomProps = { room: Room; member: WorkspaceMember | undefined } & SeatContext;
-
-function TeamRoom({ room, member, ...context }: TeamRoomProps) {
+function TeamRoom({ room }: { room: Room }) {
   const onLeft = room.x < WIDTH / 2;
   return (
     <g>
@@ -180,13 +203,6 @@ function TeamRoom({ room, member, ...context }: TeamRoomProps) {
       <Bookcase x={onLeft ? room.x + 8 : room.x + ROOM_WIDTH - 48} y={room.y + 148} />
       <Plant x={onLeft ? room.x + 28 : room.x + ROOM_WIDTH - 28} y={room.y + 76} />
       <Board x={room.x + ROOM_WIDTH / 2} y={room.y + 18} label={room.label} />
-      <g transform={`translate(${room.x + ROOM_WIDTH / 2} ${room.y + 98}) scale(${SEAT_SCALE})`}>
-        {member ? (
-          <Seat x={0} y={0} member={member} character={member.workshop_character ?? room.character} shirt={room.shirt} {...context} />
-        ) : (
-          <Desk x={0} y={0} />
-        )}
-      </g>
     </g>
   );
 }
@@ -290,9 +306,51 @@ function Sofa({ x, y = 696 }: { x: number; y?: number }) {
   );
 }
 
-export function WorkshopScene({ team, ...context }: { team: WorkspaceTeam } & SeatContext) {
+export type WorkshopSceneHandle = { goToSeat: () => void };
+type WorkshopSceneProps = { team: WorkspaceTeam; arrivedIds: number[]; ref?: Ref<WorkshopSceneHandle> };
+
+export function WorkshopScene({ team, arrivedIds, ref }: WorkshopSceneProps) {
+  const { views, attach, walkTo } = useWalkers({
+    members: team.members,
+    arrivedIds,
+    seatOf,
+    entrance: ENTRANCE,
+    bounds: BOUNDS,
+    deskLines: DESK_LINES,
+  });
+  const canWalk = team.members.some((member) => member.is_me && member.is_online);
+
+  useImperativeHandle(ref, () => ({ goToSeat: () => walkTo("seat") }), [walkTo]);
+
+  function handleClick(event: MouseEvent<SVGSVGElement>) {
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!canWalk || !matrix) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    walkTo({ x, y });
+  }
+
+  // 책상 줄 사이사이에 캐릭터를 그려, 책상 뒤에 있으면 가려지고 앞에 있으면 보이게 한다.
+  const walkers = (layer: number) =>
+    team.members
+      .filter((member) => views[member.id]?.layer === layer)
+      .map((member) => <Walker key={member.id} member={member} view={views[member.id]} attach={attach} />);
+  const desks = (rooms: Room[]) =>
+    rooms.map((room) => {
+      const member = team.members.find((item) => item.workshop_room === room.id);
+      return (
+        <g key={room.id} transform={`translate(${room.x + ROOM_WIDTH / 2} ${room.y + 98}) scale(${SEAT_SCALE})`}>
+          {member ? <Seat member={member} /> : <Desk x={0} y={0} />}
+        </g>
+      );
+    });
+
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block w-full" aria-hidden="true">
+    <svg
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      className={canWalk ? "block w-full cursor-pointer select-none" : "block w-full"}
+      aria-hidden="true"
+      onClick={handleClick}
+    >
       <defs>
         <pattern id="workshop-wood" width="160" height="40" patternUnits="userSpaceOnUse">
           <rect width="160" height="40" fill="#eab878" />
@@ -309,7 +367,7 @@ export function WorkshopScene({ team, ...context }: { team: WorkspaceTeam } & Se
       <BreakRoom />
       <MeetingRoom />
       {ROOMS.map((room) => (
-        <TeamRoom key={room.id} room={room} member={team.members.find((member) => member.workshop_room === room.id)} {...context} />
+        <TeamRoom key={room.id} room={room} />
       ))}
 
       <Plant x={70} y={730} />
@@ -319,6 +377,12 @@ export function WorkshopScene({ team, ...context }: { team: WorkspaceTeam } & Se
       <Plant x={1130} y={730} />
       <Sofa x={1182} />
       <Plant x={1370} y={730} />
+
+      {walkers(0)}
+      {desks(ROOMS.slice(0, 2))}
+      {walkers(1)}
+      {desks(ROOMS.slice(2))}
+      {walkers(2)}
     </svg>
   );
 }

@@ -1,17 +1,16 @@
-// 작업장: 백엔드(GET /workspace/team)가 돌려준 팀원을 맡은 방에 한 명씩 앉힌다.
+// 작업장: WorkshopPresence 가 백엔드에서 받아 온 팀원과 접속 상태를 그림으로 보여 준다.
 // 로그인하지 않았거나 백엔드가 승인하지 않으면 그림 대신 안내만 보여 준다.
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, GraduationCap, MapPin } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { Button } from "@/components/ui/button";
 import { WorkshopProfileDialog } from "@/components/workshop-profile-dialog";
-import { WorkshopScene, seatLabel, type WorkspaceTeam } from "@/components/workshop-scene";
-import { apiUrl } from "@/lib/api";
+import { WorkshopScene, seatLabel, type WorkshopSceneHandle } from "@/components/workshop-scene";
 import { useSessionStore } from "@/stores/session-store";
-
-type WorkshopResult = { token: string; data: WorkspaceTeam | null; error: string | null };
+import { useWorkshopStore } from "@/stores/workshop-store";
 
 function Notice({ message, href, label }: { message: string; href: string; label: string }) {
   return (
@@ -28,57 +27,24 @@ function Notice({ message, href, label }: { message: string; href: string; label
 
 export function WorkshopRoom() {
   const accessToken = useSessionStore((state) => state.session?.accessToken ?? null);
-  const [result, setResult] = useState<WorkshopResult | null>(null);
-  const [findCount, setFindCount] = useState(0);
-  const meRef = useRef<SVGGElement>(null);
-
-  useEffect(() => {
-    if (!accessToken) return;
-    let ignore = false;
-    async function load(token: string) {
-      try {
-        const response = await fetch(apiUrl("/workspace/team"), {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const payload: unknown = await response.json().catch(() => null);
-        if (ignore) return;
-        if (!response.ok || !payload) {
-          const detail = (payload as { detail?: unknown } | null)?.detail;
-          setResult({ token, data: null, error: typeof detail === "string" && detail ? detail : "작업장을 불러오지 못했습니다." });
-          return;
-        }
-        setResult({ token, data: payload as WorkspaceTeam, error: null });
-      } catch {
-        if (!ignore) setResult({ token, data: null, error: "백엔드 서버에 연결할 수 없어 작업장을 불러오지 못했습니다." });
-      }
-    }
-    load(accessToken);
-    return () => {
-      ignore = true;
-    };
-  }, [accessToken]);
+  const { team, error, arrivedIds, setTeam } = useWorkshopStore(
+    useShallow((state) => ({ team: state.team, error: state.error, arrivedIds: state.arrivedIds, setTeam: state.setTeam })),
+  );
+  const sceneRef = useRef<WorkshopSceneHandle>(null);
 
   if (!accessToken) return <Notice message="작업장은 로그인한 뒤 볼 수 있습니다." href="/login" label="로그인" />;
 
-  const current = result?.token === accessToken ? result : null;
-  if (!current) {
+  if (!team) {
+    if (error) return <Notice message={error} href="/admin" label="라운지로 돌아가기" />;
     return (
       <main className="flex min-h-[calc(100svh-5rem)] flex-1 items-center justify-center">
         <p className="text-muted-foreground">작업장을 불러오는 중입니다.</p>
       </main>
     );
   }
-  if (!current.data) {
-    return <Notice message={current.error ?? "작업장을 불러오지 못했습니다."} href="/admin" label="라운지로 돌아가기" />;
-  }
 
-  const team = current.data;
   const me = team.members.find((member) => member.is_me);
-
-  function findMySeat() {
-    setFindCount((count) => count + 1);
-    meRef.current?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
-  }
+  const onlineCount = team.members.filter((member) => member.is_online).length;
 
   return (
     <main className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col gap-3 break-keep p-4 sm:p-6">
@@ -87,19 +53,15 @@ export function WorkshopRoom() {
           <GraduationCap className="size-7 text-emerald-600" aria-hidden="true" />
           <h1 className="text-2xl font-bold">작업장</h1>
           <span className="rounded-full bg-emerald-600/15 px-3 py-1 text-sm font-medium text-emerald-700 dark:text-emerald-300">
-            {team.team} {team.members.length}명
+            접속 {onlineCount} / {team.members.length}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
           {me && (
             <>
-              <WorkshopProfileDialog
-                me={me}
-                accessToken={accessToken}
-                onSaved={(data) => setResult({ token: accessToken, data, error: null })}
-              />
-              <Button variant="outline" onClick={findMySeat}>
-                <MapPin aria-hidden="true" />내 자리
+              <WorkshopProfileDialog me={me} accessToken={accessToken} onSaved={setTeam} />
+              <Button variant="outline" onClick={() => sceneRef.current?.goToSeat()}>
+                <MapPin aria-hidden="true" />내 자리로
               </Button>
             </>
           )}
@@ -112,16 +74,24 @@ export function WorkshopRoom() {
         </div>
       </div>
 
+      {error && (
+        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
       {/* 좁은 화면에서는 그림을 줄이지 않고 옆으로 밀어서 본다. */}
       <div className="overflow-x-auto">
         <div className="min-w-[60rem]">
-          <WorkshopScene team={team} findCount={findCount} meRef={meRef} />
+          <WorkshopScene ref={sceneRef} team={team} arrivedIds={arrivedIds} />
         </div>
       </div>
 
+      {me && <p className="text-sm text-muted-foreground">방향키(또는 WASD)를 누르거나 바닥을 누르면 내 캐릭터가 움직입니다.</p>}
+
       <ul className="sr-only">
         {team.members.map((member) => (
-          <li key={member.id}>{seatLabel(member)}</li>
+          <li key={member.id}>{`${seatLabel(member)} ${member.is_online ? "접속 중" : "미접속"}`}</li>
         ))}
       </ul>
     </main>
