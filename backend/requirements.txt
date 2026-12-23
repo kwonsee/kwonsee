@@ -9,7 +9,3 @@ seaborn
 openpyxl
 xlrd
 resend
-sqlalchemy[asyncio]
-asyncpg
-redis
-neo4j
