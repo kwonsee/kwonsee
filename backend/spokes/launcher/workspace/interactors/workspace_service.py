@@ -113,6 +113,11 @@ class WorkspaceService:
             return WorkspaceAccess(access_level="member", email=email)
         raise HTTPException(status_code=403, detail="이 계정은 로그인 권한이 없습니다.")
 
+    async def require_admin(self, authorization: str | None) -> None:
+        access = await self.get_access(authorization)
+        if access.access_level != "admin":
+            raise HTTPException(status_code=403, detail="관리자만 이용할 수 있습니다.")
+
     async def get_team(self, authorization: str | None) -> WorkspaceTeam:
         """워크스페이스 팀원의 이름·역할을 돌려준다. 이메일은 내보내지 않는다."""
         access = await self.get_access(authorization)
