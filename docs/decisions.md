@@ -20,3 +20,5 @@
 - 저장(`POST /workspace/profile`)은 로그인 토큰의 이메일로 찾은 본인 행만 바꾼다.
 - 방 배정은 `workspace_service.py`의 `WORKSHOP_SEATS`에 회원 번호로 적는다. 저장소가 공개라 실명은 코드에 쓰지 않는다.
 - 작업장 접속 상태와 위치는 `workshop_presence` 테이블에 저장한다. 로그인한 팀원의 화면이 `POST /workspace/presence`로 3초마다(작업장 밖이나 숨겨진 탭에서는 30초마다) 알리고, 90초 동안 소식이 없으면 나간 것으로 본다. 테이블은 RLS를 켜고 정책을 두지 않아 백엔드로만 읽고 쓴다.
+- 앉을 수 있는 의자·소파는 `workshop-scene.tsx`의 `SPOTS`에 좌표로 적는다. 앉았는지는 따로 저장하지 않고 `workshop_presence`의 위치가 그 좌표와 같은지로 판단한다.
+- 캐릭터 위 직책은 `public.users`의 `workshop_job_title`에 저장한다. 비어 있으면 `WORKSHOP_SEATS`의 기본 직책을 쓴다.

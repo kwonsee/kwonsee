@@ -39,5 +39,5 @@ async def update_profile(
     authorization: str | None = Header(default=None),
 ) -> WorkspaceTeam:
     return await WorkspaceService().update_profile(
-        authorization, data.name, data.workshop_character
+        authorization, data.name, data.workshop_character, data.job_title
     )

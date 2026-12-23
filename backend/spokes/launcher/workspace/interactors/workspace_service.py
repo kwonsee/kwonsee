@@ -88,7 +88,7 @@ class WorkspaceService:
             f"{self.supabase_url}/rest/v1/{MEMBER_TABLE}",
             headers={"apikey": self.supabase_secret_key},
             params={
-                "select": "id,name,email,role,workshop_name,workshop_character",
+                "select": "id,name,email,role,workshop_name,workshop_character,workshop_job_title",
                 "team": f"eq.{WORKSPACE_TEAM}",
                 "order": "id.asc",
             },
@@ -152,7 +152,7 @@ class WorkspaceService:
                     role=str(row.get("role") or ""),
                     is_me=str(row.get("email") or "").strip().lower() == login_email,
                     workshop_room=workshop_room,
-                    job_title=job_title,
+                    job_title=row.get("workshop_job_title") or job_title,
                     workshop_character=(
                         character if character in get_args(WorkshopCharacter) else None
                     ),
@@ -227,20 +227,30 @@ class WorkspaceService:
         return await self._build_team(rows, email)
 
     async def update_profile(
-        self, authorization: str | None, name: str, character: WorkshopCharacter
+        self,
+        authorization: str | None,
+        name: str,
+        character: WorkshopCharacter,
+        job_title: str | None,
     ) -> WorkspaceTeam:
-        """로그인한 팀원 본인의 작업장 이름과 캐릭터만 바꾼다. 원래 이름(name)은 건드리지 않는다."""
+        """로그인한 팀원 본인의 작업장 이름·캐릭터·직책만 바꾼다. 원래 이름(name)은 건드리지 않는다."""
         email = await self._login_email(authorization)
         me = self._find_me(await self._team_rows(), email)
+        values = {
+            "workshop_name": None if name == me.get("name") else name,
+            "workshop_character": character,
+        }
+        if job_title is not None:
+            _, default_title = WORKSHOP_SEATS.get(int(me["id"]), (None, None))
+            values["workshop_job_title"] = (
+                None if job_title in ("", default_title) else job_title
+            )
         response = await self._write(
             "PATCH",
             MEMBER_TABLE,
             prefer="return=representation",
             params={"id": f"eq.{int(me['id'])}", "select": "id"},
-            json={
-                "workshop_name": None if name == me.get("name") else name,
-                "workshop_character": character,
-            },
+            json=values,
         )
         if response.status_code >= 400 or not response.json():
             raise HTTPException(

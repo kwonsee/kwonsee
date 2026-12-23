@@ -49,6 +49,10 @@ class WorkshopProfileRequest(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8)
     ]
     workshop_character: WorkshopCharacter
+    # 캐릭터 위에 보일 직책. 빈 글자면 자리의 기본 직책으로 되돌리고, 보내지 않으면 그대로 둔다.
+    job_title: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)] | None
+    ) = None
 
 
 class WorkspaceTeam(BaseModel):
