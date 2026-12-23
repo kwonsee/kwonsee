@@ -14,9 +14,10 @@ const navClass =
 
 export function SiteHeader() {
   const pathname = usePathname();
-  // 작업장에서는 타이타닉·CCTV 메뉴를 숨긴다.
-  const isWorkshop = pathname === "/workshop";
   const isLoggedIn = useSessionStore((state) => Boolean(state.session));
+  const isMember = useSessionStore((state) => state.session?.accessLevel === "member");
+  // 팀원에게는 모든 화면에서, 관리자에게는 작업장에서만 타이타닉·CCTV 메뉴를 숨긴다.
+  const showProjects = !isMember && pathname !== "/workshop";
 
   return (
     <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between bg-background px-4 py-3 text-base sm:py-4 sm:px-6 sm:text-[15pt]">
@@ -26,7 +27,7 @@ export function SiteHeader() {
           <span className="text-xl font-bold tracking-tight sm:text-[20pt]">kwonsee</span>
         </Link>
 
-        {!isWorkshop && (
+        {showProjects && (
           <Link href="/titanic" className={`${navClass} sm:gap-2.5`}>
             <TitanicIcon className="size-5 sm:size-[20pt]" />
             <span className="sr-only sm:not-sr-only">타이타닉</span>
@@ -38,7 +39,7 @@ export function SiteHeader() {
           <span className="sr-only sm:not-sr-only">사주</span>
         </Link>
 
-        {!isWorkshop && (
+        {showProjects && (
           <Link href="/cctv" className={navClass}>
             <Cctv className="size-5 sm:size-[20pt]" strokeWidth={1.75} />
             <span className="sr-only sm:not-sr-only">CCTV</span>
