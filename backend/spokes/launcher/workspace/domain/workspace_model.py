@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class WorkspaceModel:
@@ -31,6 +31,17 @@ class WorkspaceMember(BaseModel):
     job_title: str | None
     # 직접 고른 캐릭터. 고르지 않았으면 None 이다.
     workshop_character: WorkshopCharacter | None
+    # 작업장 접속 상태. x, y 는 그림 좌표이고 None 이면 자기 자리에 앉아 있다.
+    is_online: bool
+    x: int | None
+    y: int | None
+
+
+class WorkshopPresenceRequest(BaseModel):
+    x: int | None = Field(default=None, ge=0, le=1440)
+    y: int | None = Field(default=None, ge=0, le=800)
+    # 로그아웃하거나 창을 닫을 때 True
+    is_leaving: bool = False
 
 
 class WorkshopProfileRequest(BaseModel):

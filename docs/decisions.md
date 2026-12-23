@@ -19,3 +19,4 @@
 - 팀원이 고른 이름과 캐릭터는 `public.users`의 `workshop_name`, `workshop_character`에 저장한다. 명단과 주소록의 실명(`name`)은 바꾸지 않는다. 비어 있으면 `name`과 방의 기본 캐릭터를 쓴다.
 - 저장(`POST /workspace/profile`)은 로그인 토큰의 이메일로 찾은 본인 행만 바꾼다.
 - 방 배정은 `workspace_service.py`의 `WORKSHOP_SEATS`에 회원 번호로 적는다. 저장소가 공개라 실명은 코드에 쓰지 않는다.
+- 작업장 접속 상태와 위치는 `workshop_presence` 테이블에 저장한다. 로그인한 팀원의 화면이 `POST /workspace/presence`로 3초마다(작업장 밖이나 숨겨진 탭에서는 30초마다) 알리고, 90초 동안 소식이 없으면 나간 것으로 본다. 테이블은 RLS를 켜고 정책을 두지 않아 백엔드로만 읽고 쓴다.

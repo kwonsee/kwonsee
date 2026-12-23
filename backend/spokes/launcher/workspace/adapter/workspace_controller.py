@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Header
 
 from spokes.launcher.workspace.domain.workspace_model import (
+    WorkshopPresenceRequest,
     WorkshopProfileRequest,
     WorkspaceAccess,
     WorkspaceTeam,
@@ -20,6 +21,16 @@ async def get_access(
 @router.get("/team", response_model=WorkspaceTeam)
 async def get_team(authorization: str | None = Header(default=None)) -> WorkspaceTeam:
     return await WorkspaceService().get_team(authorization)
+
+
+@router.post("/presence", response_model=WorkspaceTeam)
+async def update_presence(
+    data: WorkshopPresenceRequest,
+    authorization: str | None = Header(default=None),
+) -> WorkspaceTeam:
+    return await WorkspaceService().update_presence(
+        authorization, data.x, data.y, data.is_leaving
+    )
 
 
 @router.post("/profile", response_model=WorkspaceTeam)

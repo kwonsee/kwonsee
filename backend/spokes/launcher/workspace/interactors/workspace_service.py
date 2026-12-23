@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from typing import get_args
 
 import httpx
@@ -15,6 +16,9 @@ from spokes.launcher.workspace.domain.workspace_model import (
 # 워크스페이스에 들어올 수 있는 팀 (public.users.team 값)
 WORKSPACE_TEAM = "2팀"
 MEMBER_TABLE = "users"
+PRESENCE_TABLE = "workshop_presence"
+# 이 시간 동안 소식이 없으면 나간 것으로 본다. 숨겨진 탭은 1분에 한 번만 알릴 수 있어 그보다 길게 둔다.
+ONLINE_SECONDS = 90
 # 작업장 자리 배정: public.users.id -> (방, 맡은 일)
 WORKSHOP_SEATS: dict[int, tuple[WorkshopRoom, str]] = {
     1: ("AA", "아키텍트"),
@@ -112,64 +116,132 @@ class WorkspaceService:
     async def get_team(self, authorization: str | None) -> WorkspaceTeam:
         """워크스페이스 팀원의 이름·역할을 돌려준다. 이메일은 내보내지 않는다."""
         access = await self.get_access(authorization)
+        return await self._build_team(await self._team_rows(), access.email)
+
+    async def _online_rows(self) -> dict[int, dict]:
+        """지금 접속해 있는 팀원의 위치를 팀원 번호로 찾을 수 있게 돌려준다."""
+        since = datetime.now(UTC) - timedelta(seconds=ONLINE_SECONDS)
+        response = await self._get(
+            f"{self.supabase_url}/rest/v1/{PRESENCE_TABLE}",
+            headers={"apikey": self.supabase_secret_key},
+            params={
+                "select": "member_id,x,y",
+                "last_seen_at": f"gte.{since.isoformat()}",
+            },
+        )
+        if response.status_code >= 400:
+            raise HTTPException(
+                status_code=502, detail="접속 상태를 불러오지 못했습니다."
+            )
+        return {int(row["member_id"]): row for row in response.json()}
+
+    async def _build_team(self, rows: list[dict], login_email: str) -> WorkspaceTeam:
+        online_rows = await self._online_rows()
         members = []
-        for row in await self._team_rows():
+        for row in rows:
             if row.get("id") is None:
                 continue
             member_id = int(row["id"])
             workshop_room, job_title = WORKSHOP_SEATS.get(member_id, (None, None))
             character = row.get("workshop_character")
+            presence = online_rows.get(member_id)
             members.append(
                 WorkspaceMember(
                     id=member_id,
                     name=str(row.get("workshop_name") or row.get("name") or ""),
                     role=str(row.get("role") or ""),
-                    is_me=str(row.get("email") or "").strip().lower() == access.email,
+                    is_me=str(row.get("email") or "").strip().lower() == login_email,
                     workshop_room=workshop_room,
                     job_title=job_title,
                     workshop_character=(
                         character if character in get_args(WorkshopCharacter) else None
                     ),
+                    is_online=presence is not None,
+                    x=presence["x"] if presence else None,
+                    y=presence["y"] if presence else None,
                 )
             )
         return WorkspaceTeam(team=WORKSPACE_TEAM, members=members)
 
-    async def update_profile(
-        self, authorization: str | None, name: str, character: WorkshopCharacter
-    ) -> WorkspaceTeam:
-        """로그인한 팀원 본인의 작업장 이름과 캐릭터만 바꾼다. 원래 이름(name)은 건드리지 않는다."""
-        access = await self.get_access(authorization)
-        me = next(
-            (
-                row
-                for row in await self._team_rows()
-                if str(row.get("email") or "").strip().lower() == access.email
-            ),
-            None,
+    @staticmethod
+    def _find_me(rows: list[dict], login_email: str) -> dict:
+        for row in rows:
+            if str(row.get("email") or "").strip().lower() == login_email:
+                return row
+        raise HTTPException(
+            status_code=403, detail="작업장에 자리가 있는 팀원만 이용할 수 있습니다."
         )
-        if me is None:
-            raise HTTPException(
-                status_code=403, detail="작업장에 자리가 있는 팀원만 바꿀 수 있습니다."
-            )
 
+    async def _write(
+        self,
+        method: str,
+        table: str,
+        prefer: str,
+        params: dict | None = None,
+        json: dict | None = None,
+    ) -> httpx.Response:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.patch(
-                    f"{self.supabase_url}/rest/v1/{MEMBER_TABLE}",
-                    headers={
-                        "apikey": self.supabase_secret_key,
-                        "Prefer": "return=representation",
-                    },
-                    params={"id": f"eq.{int(me['id'])}", "select": "id"},
-                    json={
-                        "workshop_name": None if name == me.get("name") else name,
-                        "workshop_character": character,
-                    },
+                return await client.request(
+                    method,
+                    f"{self.supabase_url}/rest/v1/{table}",
+                    headers={"apikey": self.supabase_secret_key, "Prefer": prefer},
+                    params=params,
+                    json=json,
                 )
         except httpx.HTTPError as exc:
             raise HTTPException(
                 status_code=502, detail="Supabase 서버에 연결할 수 없습니다."
             ) from exc
+
+    async def update_presence(
+        self, authorization: str | None, x: int | None, y: int | None, is_leaving: bool
+    ) -> WorkspaceTeam:
+        """로그인한 팀원 본인의 접속 시각과 위치를 남기고, 모두의 상태를 돌려준다."""
+        email = await self._login_email(authorization)
+        rows = await self._team_rows()
+        member_id = int(self._find_me(rows, email)["id"])
+        if is_leaving:
+            response = await self._write(
+                "DELETE",
+                PRESENCE_TABLE,
+                prefer="return=minimal",
+                params={"member_id": f"eq.{member_id}"},
+            )
+        else:
+            response = await self._write(
+                "POST",
+                PRESENCE_TABLE,
+                prefer="resolution=merge-duplicates,return=minimal",
+                json={
+                    "member_id": member_id,
+                    "x": x,
+                    "y": y,
+                    "last_seen_at": datetime.now(UTC).isoformat(),
+                },
+            )
+        if response.status_code >= 400:
+            raise HTTPException(
+                status_code=502, detail="접속 상태를 저장하지 못했습니다."
+            )
+        return await self._build_team(rows, email)
+
+    async def update_profile(
+        self, authorization: str | None, name: str, character: WorkshopCharacter
+    ) -> WorkspaceTeam:
+        """로그인한 팀원 본인의 작업장 이름과 캐릭터만 바꾼다. 원래 이름(name)은 건드리지 않는다."""
+        email = await self._login_email(authorization)
+        me = self._find_me(await self._team_rows(), email)
+        response = await self._write(
+            "PATCH",
+            MEMBER_TABLE,
+            prefer="return=representation",
+            params={"id": f"eq.{int(me['id'])}", "select": "id"},
+            json={
+                "workshop_name": None if name == me.get("name") else name,
+                "workshop_character": character,
+            },
+        )
         if response.status_code >= 400 or not response.json():
             raise HTTPException(
                 status_code=502, detail="이름과 캐릭터를 저장하지 못했습니다."
