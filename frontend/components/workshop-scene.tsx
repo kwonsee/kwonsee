@@ -4,8 +4,8 @@
 
 import { useImperativeHandle } from "react";
 import type { MouseEvent, Ref } from "react";
-import { PixelCharacter, SPRITE_HEIGHT, SPRITE_WIDTH, type CharacterId } from "@/components/pixel-character";
-import { useWalkers, type WalkerView } from "@/lib/use-walkers";
+import { LOOKS, PixelPerson, SPRITE_HEIGHT, type CharacterId } from "@/components/pixel-character";
+import { useWalkers, type Spot, type WalkerView } from "@/lib/use-walkers";
 
 // 백엔드 페이로드 형식 (backend/spokes/launcher/workspace/domain/workspace_model.py 의 WorkspaceMember, WorkspaceTeam)
 export type WorkshopCharacter = Exclude<CharacterId, "boss">;
@@ -49,7 +49,7 @@ export const ROOMS: Room[] = [
 ];
 const SEAT_SCALE = 1.5;
 const CHARACTER_SCALE = 4.8;
-const BOUNDS = { left: 45, top: 110, right: 1395, bottom: 765 };
+const BOUNDS = { left: 45, top: 150, right: 1395, bottom: 765 };
 const ENTRANCE = { x: 720, y: 790 };
 const DESK_LINES = [253, 571];
 
@@ -58,6 +58,26 @@ function seatOf(member: WorkspaceMember) {
   const room = ROOMS.find((item) => item.id === member.workshop_room);
   return room ? { x: room.x + ROOM_WIDTH / 2 + 29, y: room.y + 184 } : null;
 }
+
+// 앉을 수 있는 곳: 회의실 의자 8개, 휴게실 소파·빈백, 로비 소파
+const SPOTS: Spot[] = [
+  { x: 720, y: 360, facing: "down", showLegs: false },
+  { x: 811, y: 386, facing: "down", showLegs: false },
+  { x: 848, y: 492, facing: "left", showLegs: true },
+  { x: 806, y: 574, facing: "up", showLegs: false },
+  { x: 720, y: 602, facing: "up", showLegs: false },
+  { x: 634, y: 574, facing: "up", showLegs: false },
+  { x: 592, y: 492, facing: "right", showLegs: true },
+  { x: 629, y: 386, facing: "down", showLegs: false },
+  { x: 683, y: 146, facing: "down", showLegs: true },
+  { x: 741, y: 146, facing: "down", showLegs: true },
+  { x: 626, y: 192, facing: "down", showLegs: true },
+  { x: 798, y: 192, facing: "down", showLegs: true },
+  { x: 161, y: 756, facing: "down", showLegs: true },
+  { x: 219, y: 756, facing: "down", showLegs: true },
+  { x: 1221, y: 756, facing: "down", showLegs: true },
+  { x: 1279, y: 756, facing: "down", showLegs: true },
+];
 const BOOK_COLORS = ["#d9583c", "#3b7dd8", "#f0b54a", "#5d9446", "#8a5cc2"];
 
 function Board({ x, y, label }: { x: number; y: number; label: string }) {
@@ -132,12 +152,35 @@ function Desk({ x, y }: { x: number; y: number }) {
   );
 }
 
+// 책상 위 키보드와 두 손. 앉아 있으면 손이 번갈아 자판을 친다.
+function Keyboard({ typist }: { typist: { skin: string; shirt: string } | null }) {
+  return (
+    <g shapeRendering="crispEdges">
+      <rect x="1" y="53" width="38" height="10" fill="#2b3a4a" />
+      <path d="M4 56h32M4 60h32" stroke="#aebccb" strokeWidth="2" strokeDasharray="3 1.5" />
+      {typist &&
+        [6, 25].map((x, index) => (
+          <g key={x} className={`animate-[workshop-type_.28s_ease-in-out_infinite] ${index ? "[animation-delay:-.14s]" : ""}`}>
+            <rect x={x - 1} y="44" width="11" height="9" fill="#2b1d2e" />
+            <rect x={x} y="44" width="9" height="8" fill={typist.shirt} />
+            <rect x={x - 1} y="51" width="11" height="7" fill="#2b1d2e" />
+            <rect x={x} y="51" width="9" height="6" fill={typist.skin} />
+          </g>
+        ))}
+    </g>
+  );
+}
+
+function characterOf(member: WorkspaceMember, room: Room): WorkshopCharacter {
+  return member.workshop_character ?? room.character;
+}
+
 export function seatLabel(member: WorkspaceMember): string {
   return [member.job_title, member.name, member.is_me && "(나)"].filter(Boolean).join(" ");
 }
 
 // 책상과 이름표. 접속하지 않은 팀원의 이름표는 흐리게 보인다.
-function Seat({ member }: { member: WorkspaceMember }) {
+function Seat({ member, room, isTyping }: { member: WorkspaceMember; room: Room; isTyping: boolean }) {
   const label = seatLabel(member);
   const width = label.length * 15 + 50;
   const isMine = member.is_me && member.is_online;
@@ -145,6 +188,7 @@ function Seat({ member }: { member: WorkspaceMember }) {
     <g>
       <title>{`${label} · ${member.is_online ? "접속 중" : "미접속"}`}</title>
       <Desk x={0} y={0} />
+      <Keyboard typist={isTyping ? { skin: LOOKS[characterOf(member, room)].skin, shirt: room.shirt } : null} />
       <rect
         x={-width / 2}
         y={78}
@@ -169,16 +213,33 @@ type WalkerProps = { member: WorkspaceMember; view: WalkerView; attach: (id: num
 function Walker({ member, view, attach }: WalkerProps) {
   const room = ROOMS.find((item) => item.id === member.workshop_room);
   if (!room) return null;
-  const width = member.name.length * 17 + 20;
+  const { pose, facing, spot, away } = view;
+  const showLegs = spot ? spot.showLegs : pose !== "type";
+  const nameWidth = member.name.length * 17 + 20;
+  const titleWidth = (member.job_title?.length ?? 0) * 15 + 20;
+  const legRows = !showLegs ? 0 : pose === "sit" ? 3 : 5;
+  const headY = -(SPRITE_HEIGHT + legRows) * CHARACTER_SCALE;
   return (
-    <g ref={(node) => attach(member.id, node)} className="pointer-events-none">
-      {view.away && <ellipse rx="30" ry="8" fill="#5b331b" opacity=".22" />}
-      <g transform={`translate(${(-SPRITE_WIDTH * CHARACTER_SCALE) / 2} ${-SPRITE_HEIGHT * CHARACTER_SCALE}) scale(${CHARACTER_SCALE})`}>
-        <PixelCharacter character={member.workshop_character ?? room.character} shirt={room.shirt} />
+    <g ref={(node) => attach(member.id, node)} className="pointer-events-none" data-pose={pose} data-facing={facing}>
+      {(pose === "walk" || pose === "stand") && <ellipse rx="30" ry="8" fill="#5b331b" opacity=".22" />}
+      <g transform={`scale(${CHARACTER_SCALE})`}>
+        <PixelPerson character={characterOf(member, room)} shirt={room.shirt} pose={pose} facing={facing} showLegs={showLegs} />
       </g>
-      {view.away && (
+      {/* 등을 보이고 앉으면 의자 등받이가 앞에 온다. */}
+      {pose === "sit" && facing === "up" && (
+        <rect x="-25" y="-30" width="50" height="34" rx="9" fill="#4d3560" stroke="#36234a" strokeWidth="4" />
+      )}
+      {member.job_title && (
+        <g transform={`translate(0 ${headY - 29})`}>
+          <rect x={-titleWidth / 2} width={titleWidth} height="23" rx="11.5" fill="#fffaf0" stroke="#8d5a3a" strokeWidth="2" />
+          <text y="17" textAnchor="middle" fontSize="14" fontWeight="700" fill="#5b331b">
+            {member.job_title}
+          </text>
+        </g>
+      )}
+      {away && (
         <>
-          <rect x={-width / 2} y="6" width={width} height="25" rx="6" fill={member.is_me ? "#17a673" : "#2f2a35"} opacity=".9" />
+          <rect x={-nameWidth / 2} y="6" width={nameWidth} height="25" rx="6" fill={member.is_me ? "#17a673" : "#2f2a35"} opacity=".9" />
           <text y="24" textAnchor="middle" fontSize="16" fontWeight="600" fill="#fff">
             {member.name}
           </text>
@@ -270,7 +331,7 @@ function BreakRoom() {
 
       <Plant x={568} y={204} />
       <Plant x={872} y={204} />
-      <Board x={720} y={34} label="휴게실" />
+      <Board x={720} y={202} label="휴게실" />
     </g>
   );
 }
@@ -288,7 +349,7 @@ function MeetingRoom() {
       <circle cx="720" cy="470" r="104" fill="#a5673a" />
       <circle cx="720" cy="464" r="104" fill="#fbe0b0" stroke="#c98247" strokeWidth="5" />
       <Plant x={720} y={474} />
-      <Board x={720} y={280} label="중앙 회의실" />
+      <Board x={720} y={636} label="중앙 회의실" />
     </g>
   );
 }
@@ -314,19 +375,24 @@ export function WorkshopScene({ team, arrivedIds, ref }: WorkshopSceneProps) {
     members: team.members,
     arrivedIds,
     seatOf,
+    spots: SPOTS,
     entrance: ENTRANCE,
     bounds: BOUNDS,
     deskLines: DESK_LINES,
   });
-  const canWalk = team.members.some((member) => member.is_me && member.is_online);
+  const me = team.members.find((member) => member.is_me && member.is_online);
+  const canWalk = me !== undefined;
 
   useImperativeHandle(ref, () => ({ goToSeat: () => walkTo("seat") }), [walkTo]);
 
   function handleClick(event: MouseEvent<SVGSVGElement>) {
     const matrix = event.currentTarget.getScreenCTM();
-    if (!canWalk || !matrix) return;
+    if (!me || !matrix) return;
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    walkTo({ x, y });
+    // 내 책상을 누르면 자리에 앉는다.
+    const seat = seatOf(me);
+    const onMyDesk = seat && Math.abs(x - seat.x + 29) < 95 && y > seat.y - 70 && y < seat.y + 72;
+    walkTo(onMyDesk ? "seat" : { x, y });
   }
 
   // 책상 줄 사이사이에 캐릭터를 그려, 책상 뒤에 있으면 가려지고 앞에 있으면 보이게 한다.
@@ -339,7 +405,7 @@ export function WorkshopScene({ team, arrivedIds, ref }: WorkshopSceneProps) {
       const member = team.members.find((item) => item.workshop_room === room.id);
       return (
         <g key={room.id} transform={`translate(${room.x + ROOM_WIDTH / 2} ${room.y + 98}) scale(${SEAT_SCALE})`}>
-          {member ? <Seat member={member} /> : <Desk x={0} y={0} />}
+          {member ? <Seat member={member} room={room} isTyping={views[member.id]?.pose === "type"} /> : <Desk x={0} y={0} />}
         </g>
       );
     });

@@ -87,7 +87,7 @@ export function WorkshopRoom() {
         </div>
       </div>
 
-      {me && <p className="text-sm text-muted-foreground">방향키(또는 WASD)를 누르거나 바닥을 누르면 내 캐릭터가 움직입니다.</p>}
+      {me && <p className="text-sm text-muted-foreground">방향키(또는 WASD)를 누르거나 바닥을 누르면 내 캐릭터가 걷고, 의자나 소파를 누르면 앉습니다.</p>}
 
       <ul className="sr-only">
         {team.members.map((member) => (

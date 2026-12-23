@@ -128,3 +128,24 @@
     @apply font-sans;
     }
 }
+
+/* 작업장 캐릭터: 앞뒤로 걸을 때의 발, 옆으로 걸을 때의 팔다리, 타자 치는 손 */
+@keyframes workshop-step {
+  50% {
+    transform: translateY(-1.8px);
+  }
+}
+@keyframes workshop-swing {
+  0%,
+  100% {
+    transform: rotate(30deg);
+  }
+  50% {
+    transform: rotate(-30deg);
+  }
+}
+@keyframes workshop-type {
+  50% {
+    transform: translateY(-4px);
+  }
+}

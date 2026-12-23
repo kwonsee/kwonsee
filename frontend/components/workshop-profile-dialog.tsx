@@ -1,4 +1,4 @@
-// 내 캐릭터 설정: 작업장에 보일 내 이름과 캐릭터를 골라 백엔드(POST /workspace/profile)에 저장한다.
+// 내 캐릭터 설정: 작업장에 보일 내 이름·직책·캐릭터를 골라 백엔드(POST /workspace/profile)에 저장한다.
 "use client";
 
 import { useState } from "react";
@@ -14,6 +14,7 @@ import { apiUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const NAME_MAX_LENGTH = 8;
+const JOB_TITLE_MAX_LENGTH = 10;
 const CHARACTERS: { id: WorkshopCharacter; label: string }[] = [
   { id: "feature", label: "올림머리 안경" },
   { id: "cctv", label: "짧은 머리 안경" },
@@ -30,6 +31,7 @@ type ProfileProps = { me: WorkspaceMember; accessToken: string; onSaved: (team: 
 function ProfileForm({ me, accessToken, onSaved }: ProfileProps) {
   const room = ROOMS.find((item) => item.id === me.workshop_room);
   const [name, setName] = useState(me.name);
+  const [jobTitle, setJobTitle] = useState(me.job_title ?? "");
   const [character, setCharacter] = useState<WorkshopCharacter>(me.workshop_character ?? room?.character ?? "feature");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,7 @@ function ProfileForm({ me, accessToken, onSaved }: ProfileProps) {
       const response = await fetch(apiUrl("/workspace/profile"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ name: name.trim(), workshop_character: character }),
+        body: JSON.stringify({ name: name.trim(), workshop_character: character, job_title: jobTitle.trim() }),
       });
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok || !payload) {
@@ -69,6 +71,17 @@ function ProfileForm({ me, accessToken, onSaved }: ProfileProps) {
           maxLength={NAME_MAX_LENGTH}
           required
           onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="workshop-job-title">직책 (최대 {JOB_TITLE_MAX_LENGTH}자)</Label>
+        <Input
+          id="workshop-job-title"
+          value={jobTitle}
+          maxLength={JOB_TITLE_MAX_LENGTH}
+          placeholder="비워 두면 기본 직책으로 돌아갑니다"
+          onChange={(event) => setJobTitle(event.target.value)}
         />
       </div>
 
@@ -130,7 +143,7 @@ export function WorkshopProfileDialog({ onSaved, ...props }: ProfileProps) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>내 캐릭터 설정</DialogTitle>
-          <DialogDescription>작업장에서 팀원들에게 보이는 이름과 캐릭터입니다.</DialogDescription>
+          <DialogDescription>작업장에서 팀원들에게 보이는 이름, 직책, 캐릭터입니다.</DialogDescription>
         </DialogHeader>
         <ProfileForm {...props} onSaved={handleSaved} />
       </DialogContent>
