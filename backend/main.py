@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from spokes.admin.game.adapter.game_controller import router as game_router
 from spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import (
     router as admin_mail_router,
 )
@@ -61,6 +62,7 @@ app.include_router(feature_router)
 app.include_router(login_router)
 app.include_router(mail_router)
 app.include_router(admin_mail_router)
+app.include_router(game_router)
 app.include_router(persona_router)
 app.include_router(workspace_router)
 app.include_router(seoul_router)
