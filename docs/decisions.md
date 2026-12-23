@@ -12,3 +12,10 @@
 - 기능별 코드는 `backend/spokes/`(titanic, seoul, launcher, admin) 아래에 두고, 여러 기능이 함께 쓰는 코드는 `backend/shared/`에 둔다.
 - import는 `backend` 폴더를 기준으로 `spokes.…`, `shared.…`로 쓴다. 서버를 `backend` 폴더에서 `main:app`으로 실행하므로 `backend.`를 앞에 붙이면 켜지지 않는다.
 - 경찰서 좌표와 그 좌표로 만든 파일(`police_station.csv`, `_police_station.csv`, `merge.csv`, `seoul_map.html`)은 공개 저장소에 올리지 않는다.
+
+## 라운지와 작업장
+
+- 라운지(`/admin`)는 관리자와 2팀 팀원이 함께 본다. 직원 페이지(메일, 주소록, 페르소나)는 관리자만 들어간다. 로그인하면 관리자는 라운지로, 팀원은 작업장(`/workshop`)으로 간다.
+- 팀원이 고른 이름과 캐릭터는 `public.users`의 `workshop_name`, `workshop_character`에 저장한다. 명단과 주소록의 실명(`name`)은 바꾸지 않는다. 비어 있으면 `name`과 방의 기본 캐릭터를 쓴다.
+- 저장(`POST /workspace/profile`)은 로그인 토큰의 이메일로 찾은 본인 행만 바꾼다.
+- 방 배정은 `workspace_service.py`의 `WORKSHOP_SEATS`에 회원 번호로 적는다. 저장소가 공개라 실명은 코드에 쓰지 않는다.

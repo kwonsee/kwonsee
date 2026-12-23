@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 
 class WorkspaceModel:
@@ -14,11 +14,30 @@ class WorkspaceAccess(BaseModel):
     email: str
 
 
+WorkshopRoom = Literal["AA", "DBA", "DEV", "FE"]
+# 팀원이 고를 수 있는 캐릭터 (frontend/components/pixel-character.tsx 의 LOOKS 에서 대표님만 뺀 것)
+WorkshopCharacter = Literal[
+    "titanic", "feature", "cctv", "map", "persona", "chatbot", "mail", "guide"
+]
+
+
 class WorkspaceMember(BaseModel):
     id: int
     name: str
     role: str
     is_me: bool
+    # 작업장에서 앉는 방과 맡은 일. 방이 정해지지 않은 팀원은 None 이다.
+    workshop_room: WorkshopRoom | None
+    job_title: str | None
+    # 직접 고른 캐릭터. 고르지 않았으면 None 이다.
+    workshop_character: WorkshopCharacter | None
+
+
+class WorkshopProfileRequest(BaseModel):
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8)
+    ]
+    workshop_character: WorkshopCharacter
 
 
 class WorkspaceTeam(BaseModel):

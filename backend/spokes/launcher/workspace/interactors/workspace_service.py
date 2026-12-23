@@ -1,8 +1,12 @@
+from typing import get_args
+
 import httpx
 from fastapi import HTTPException
 
 from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
 from spokes.launcher.workspace.domain.workspace_model import (
+    WorkshopCharacter,
+    WorkshopRoom,
     WorkspaceAccess,
     WorkspaceMember,
     WorkspaceTeam,
@@ -11,6 +15,13 @@ from spokes.launcher.workspace.domain.workspace_model import (
 # 워크스페이스에 들어올 수 있는 팀 (public.users.team 값)
 WORKSPACE_TEAM = "2팀"
 MEMBER_TABLE = "users"
+# 작업장 자리 배정: public.users.id -> (방, 맡은 일)
+WORKSHOP_SEATS: dict[int, tuple[WorkshopRoom, str]] = {
+    1: ("AA", "아키텍트"),
+    2: ("DBA", "DBA"),
+    4: ("DEV", "디벨로퍼"),
+    3: ("FE", "퍼블리셔"),
+}
 
 
 class WorkspaceService:
@@ -73,7 +84,7 @@ class WorkspaceService:
             f"{self.supabase_url}/rest/v1/{MEMBER_TABLE}",
             headers={"apikey": self.supabase_secret_key},
             params={
-                "select": "id,name,email,role",
+                "select": "id,name,email,role,workshop_name,workshop_character",
                 "team": f"eq.{WORKSPACE_TEAM}",
                 "order": "id.asc",
             },
@@ -101,14 +112,66 @@ class WorkspaceService:
     async def get_team(self, authorization: str | None) -> WorkspaceTeam:
         """워크스페이스 팀원의 이름·역할을 돌려준다. 이메일은 내보내지 않는다."""
         access = await self.get_access(authorization)
-        members = [
-            WorkspaceMember(
-                id=int(row["id"]),
-                name=str(row.get("name") or ""),
-                role=str(row.get("role") or ""),
-                is_me=str(row.get("email") or "").strip().lower() == access.email,
+        members = []
+        for row in await self._team_rows():
+            if row.get("id") is None:
+                continue
+            member_id = int(row["id"])
+            workshop_room, job_title = WORKSHOP_SEATS.get(member_id, (None, None))
+            character = row.get("workshop_character")
+            members.append(
+                WorkspaceMember(
+                    id=member_id,
+                    name=str(row.get("workshop_name") or row.get("name") or ""),
+                    role=str(row.get("role") or ""),
+                    is_me=str(row.get("email") or "").strip().lower() == access.email,
+                    workshop_room=workshop_room,
+                    job_title=job_title,
+                    workshop_character=(
+                        character if character in get_args(WorkshopCharacter) else None
+                    ),
+                )
             )
-            for row in await self._team_rows()
-            if row.get("id") is not None
-        ]
         return WorkspaceTeam(team=WORKSPACE_TEAM, members=members)
+
+    async def update_profile(
+        self, authorization: str | None, name: str, character: WorkshopCharacter
+    ) -> WorkspaceTeam:
+        """로그인한 팀원 본인의 작업장 이름과 캐릭터만 바꾼다. 원래 이름(name)은 건드리지 않는다."""
+        access = await self.get_access(authorization)
+        me = next(
+            (
+                row
+                for row in await self._team_rows()
+                if str(row.get("email") or "").strip().lower() == access.email
+            ),
+            None,
+        )
+        if me is None:
+            raise HTTPException(
+                status_code=403, detail="작업장에 자리가 있는 팀원만 바꿀 수 있습니다."
+            )
+
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.patch(
+                    f"{self.supabase_url}/rest/v1/{MEMBER_TABLE}",
+                    headers={
+                        "apikey": self.supabase_secret_key,
+                        "Prefer": "return=representation",
+                    },
+                    params={"id": f"eq.{int(me['id'])}", "select": "id"},
+                    json={
+                        "workshop_name": None if name == me.get("name") else name,
+                        "workshop_character": character,
+                    },
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=502, detail="Supabase 서버에 연결할 수 없습니다."
+            ) from exc
+        if response.status_code >= 400 or not response.json():
+            raise HTTPException(
+                status_code=502, detail="이름과 캐릭터를 저장하지 못했습니다."
+            )
+        return await self.get_team(authorization)
