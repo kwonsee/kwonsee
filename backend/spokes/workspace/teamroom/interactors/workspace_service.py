@@ -174,45 +174,45 @@ class WorkspaceService:
                     is_online=presence is not None,
                     x=presence["x"] if presence else None,
                     y=presence["y"] if presence else None,
+                    is_in_meeting=self._is_in_meeting(presence),
                 )
             )
-        me = next((member for member in members if member.is_me), None)
+        is_admin = login_email in self.admin_emails
         return WorkspaceTeam(
             team=WORKSPACE_TEAM,
             members=members,
-            is_meeting_open=me is not None and self._is_meeting_open(members, me.id),
+            is_meeting_open=any(
+                member.is_in_meeting and (member.is_me or is_admin)
+                for member in members
+            ),
         )
 
     @staticmethod
-    def _is_meeting_open(members: list[WorkspaceMember], member_id: int) -> bool:
-        """본인을 포함해 두 명 이상이 중앙 회의실에 있는지 확인한다."""
-        gathered_ids = {
-            member.id
-            for member in members
-            if member.x is not None
-            and member.y is not None
-            and MEETING_ROOM_X[0] <= member.x <= MEETING_ROOM_X[1]
-            and MEETING_ROOM_Y[0] <= member.y <= MEETING_ROOM_Y[1]
-        }
-        return member_id in gathered_ids and len(gathered_ids) >= 2
+    def _is_in_meeting(presence: dict | None) -> bool:
+        """접속한 팀원의 위치가 중앙 회의실 안인지 확인한다."""
+        if presence is None or presence["x"] is None or presence["y"] is None:
+            return False
+        return (
+            MEETING_ROOM_X[0] <= presence["x"] <= MEETING_ROOM_X[1]
+            and MEETING_ROOM_Y[0] <= presence["y"] <= MEETING_ROOM_Y[1]
+        )
 
     async def _join_meeting(
         self, authorization: str | None
-    ) -> tuple[int, dict[int, str]]:
-        """회의실 채팅을 쓸 수 있는지 확인하고, 내 번호와 팀원들의 이름을 돌려준다."""
+    ) -> tuple[int | None, dict[int, str]]:
+        """회의실 채팅을 쓸 수 있는지 확인하고, 내 번호(관리자는 None)와 팀원들의 이름을 돌려준다."""
         email = await self._login_email(authorization)
-        rows = await self._team_rows()
-        member_id = int(self._find_me(rows, email)["id"])
-        team = await self._build_team(rows, email)
+        team = await self._build_team(await self._team_rows(), email)
         if not team.is_meeting_open:
             raise HTTPException(
                 status_code=403,
-                detail="중앙 회의실에 두 명 이상 모였을 때 대화할 수 있습니다.",
+                detail="중앙 회의실에 들어가야 대화할 수 있습니다.",
             )
-        return member_id, {member.id: member.name for member in team.members}
+        my_id = next((member.id for member in team.members if member.is_me), None)
+        return my_id, {member.id: member.name for member in team.members}
 
     async def _meeting_messages(
-        self, member_id: int, names: dict[int, str]
+        self, my_id: int | None, names: dict[int, str]
     ) -> MeetingMessages:
         since = datetime.now(UTC) - timedelta(hours=MEETING_HISTORY_HOURS)
         response = await self._get(
@@ -231,8 +231,12 @@ class WorkspaceService:
             messages=[
                 MeetingMessage(
                     id=row["id"],
-                    sender_name=names.get(int(row["member_id"]), "이전 팀원"),
-                    is_mine=int(row["member_id"]) == member_id,
+                    sender_name=(
+                        "관리자"
+                        if row["member_id"] is None
+                        else names.get(row["member_id"], "이전 팀원")
+                    ),
+                    is_mine=row["member_id"] == my_id,
                     content=row["content"],
                     created_at=row["created_at"],
                 )
@@ -241,23 +245,23 @@ class WorkspaceService:
         )
 
     async def get_meeting_messages(self, authorization: str | None) -> MeetingMessages:
-        member_id, names = await self._join_meeting(authorization)
-        return await self._meeting_messages(member_id, names)
+        my_id, names = await self._join_meeting(authorization)
+        return await self._meeting_messages(my_id, names)
 
     async def send_meeting_message(
         self, authorization: str | None, content: str
     ) -> MeetingMessages:
-        """로그인한 팀원 본인의 이름으로 메시지를 남기고, 최근 대화를 돌려준다."""
-        member_id, names = await self._join_meeting(authorization)
+        """로그인한 본인의 이름으로 메시지를 남기고, 최근 대화를 돌려준다."""
+        my_id, names = await self._join_meeting(authorization)
         response = await self._write(
             "POST",
             MESSAGE_TABLE,
             prefer="return=minimal",
-            json={"member_id": member_id, "content": content},
+            json={"member_id": my_id, "content": content},
         )
         if response.status_code >= 400:
             raise HTTPException(status_code=502, detail="메시지를 보내지 못했습니다.")
-        return await self._meeting_messages(member_id, names)
+        return await self._meeting_messages(my_id, names)
 
     @staticmethod
     def _find_me(rows: list[dict], login_email: str) -> dict:

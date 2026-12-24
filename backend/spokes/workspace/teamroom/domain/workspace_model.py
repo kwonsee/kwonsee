@@ -36,6 +36,8 @@ class WorkspaceMember(BaseModel):
     is_online: bool
     x: int | None
     y: int | None
+    # 중앙 회의실 안에 있으면 True. 회의 테이블 위에 이 팀원의 종이가 놓인다.
+    is_in_meeting: bool
 
 
 class WorkshopPresenceRequest(BaseModel):
@@ -59,7 +61,7 @@ class WorkshopProfileRequest(BaseModel):
 class WorkspaceTeam(BaseModel):
     team: str
     members: list[WorkspaceMember]
-    # 내가 중앙 회의실에 있고 다른 팀원도 함께 있으면 True. 이때만 회의실 채팅을 쓸 수 있다.
+    # 회의실 채팅을 쓸 수 있으면 True. 팀원은 본인이, 관리자는 팀원이 한 명이라도 중앙 회의실에 있을 때다.
     is_meeting_open: bool
 
 

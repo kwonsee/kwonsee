@@ -1,4 +1,4 @@
-// 중앙 회의실 채팅: 백엔드가 회의실에 두 명 이상 모였다고 알려 준 동안만 열린다. 대화는 백엔드(/workspace/meeting-messages)로 주고받는다.
+// 중앙 회의실 채팅: 팀원이 회의실에 있는 동안 본인과 관리자에게 열린다(백엔드의 is_meeting_open). 대화는 백엔드(/workspace/meeting-messages)로 주고받는다.
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -97,6 +97,7 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
         <h2 className="flex items-center gap-2 font-semibold">
           <MessagesSquare className="size-5 text-emerald-600" aria-hidden="true" />
           중앙 회의실
+          <span className="text-xs font-normal text-muted-foreground">관리자도 함께 봅니다</span>
         </h2>
         <Button
           variant="ghost"

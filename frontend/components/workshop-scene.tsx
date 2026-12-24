@@ -20,6 +20,7 @@ export type WorkspaceMember = {
   is_online: boolean;
   x: number | null;
   y: number | null;
+  is_in_meeting: boolean;
 };
 export type WorkspaceTeam = { team: string; members: WorkspaceMember[]; is_meeting_open: boolean };
 
@@ -77,6 +78,17 @@ const SPOTS: Spot[] = [
   { x: 219, y: 756, facing: "down", showLegs: true },
   { x: 1221, y: 756, facing: "down", showLegs: true },
   { x: 1279, y: 756, facing: "down", showLegs: true },
+];
+// 회의 테이블 위 종이의 자리. SPOTS 의 회의실 의자 8개와 순서가 같고, 앉은 캐릭터에 가리지 않는 곳에 둔다.
+const PAPER_SPOTS = [
+  { x: 720, y: 414 },
+  { x: 770, y: 424 },
+  { x: 788, y: 474 },
+  { x: 762, y: 484 },
+  { x: 763, y: 524 },
+  { x: 678, y: 484 },
+  { x: 652, y: 474 },
+  { x: 670, y: 424 },
 ];
 const BOOK_COLORS = ["#d9583c", "#3b7dd8", "#f0b54a", "#5d9446", "#8a5cc2"];
 
@@ -336,6 +348,21 @@ function BreakRoom() {
   );
 }
 
+// 회의실에 들어온 팀원 앞에 놓이는 종이. 가장 가까운 의자의 자리를 쓴다.
+function MeetingPaper({ member }: { member: WorkspaceMember }) {
+  if (!member.is_in_meeting || member.x === null || member.y === null) return null;
+  const point = { x: member.x, y: member.y };
+  const gaps = PAPER_SPOTS.map((_, seat) => Math.hypot(SPOTS[seat].x - point.x, SPOTS[seat].y - point.y));
+  const { x, y } = PAPER_SPOTS[gaps.indexOf(Math.min(...gaps))];
+  return (
+    <g transform={`translate(${x} ${y})`} shapeRendering="crispEdges" data-paper={member.id}>
+      <rect x="-11" y="-15" width="26" height="34" fill="#8d5a3a" opacity=".35" />
+      <rect x="-13" y="-17" width="26" height="34" fill="#fff" stroke="#8b8f9c" strokeWidth="2" />
+      <path d="M-8-10h16M-8-4h16M-8 2h16M-8 8h9" stroke="#3b7dd8" strokeWidth="2" />
+    </g>
+  );
+}
+
 // 방의 범위는 백엔드 workspace_service.py 의 MEETING_ROOM_X, MEETING_ROOM_Y 와 같아야 한다.
 function MeetingRoom() {
   return (
@@ -433,6 +460,9 @@ export function WorkshopScene({ team, arrivedIds, ref }: WorkshopSceneProps) {
 
       <BreakRoom />
       <MeetingRoom />
+      {team.members.map((member) => (
+        <MeetingPaper key={member.id} member={member} />
+      ))}
       {ROOMS.map((room) => (
         <TeamRoom key={room.id} room={room} />
       ))}

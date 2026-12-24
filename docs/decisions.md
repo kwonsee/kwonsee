@@ -23,4 +23,4 @@
 - 작업장 접속 상태와 위치는 `workshop_presence` 테이블에 저장한다. 로그인한 팀원의 화면이 `POST /workspace/presence`로 3초마다(작업장 밖이나 숨겨진 탭에서는 30초마다) 알리고, 90초 동안 소식이 없으면 나간 것으로 본다. 테이블은 RLS를 켜고 정책을 두지 않아 백엔드로만 읽고 쓴다.
 - 앉을 수 있는 의자·소파는 `workshop-scene.tsx`의 `SPOTS`에 좌표로 적는다. 앉았는지는 따로 저장하지 않고 `workshop_presence`의 위치가 그 좌표와 같은지로 판단한다.
 - 캐릭터 위 직책은 `public.users`의 `workshop_job_title`에 저장한다. 비어 있으면 `WORKSHOP_SEATS`의 기본 직책을 쓴다.
-- 중앙 회의실 채팅은 본인을 포함해 두 명 이상이 회의실 안에 있을 때만 열린다. 모였는지는 백엔드가 `workshop_presence`의 위치로 판단하고(`is_meeting_open`), 읽기와 쓰기(`/workspace/meeting-messages`)도 같은 조건으로 막는다. 대화는 `workshop_messages` 테이블에 저장하고 최근 24시간의 50개까지만 보여 준다.
+- 중앙 회의실 채팅은 팀원이 회의실 안에 있으면 한 명이어도 열린다. 관리자는 캐릭터가 없으므로 팀원이 한 명이라도 회의실에 있으면 열리고, 채팅창에 관리자도 본다고 표시한다. 조건은 백엔드가 `workshop_presence`의 위치로 판단하고(`is_meeting_open`), 읽기와 쓰기(`/workspace/meeting-messages`)도 같은 조건으로 막는다. 대화는 `workshop_messages` 테이블에 저장하고(`member_id`가 비어 있으면 관리자) 최근 24시간의 50개까지만 보여 준다. 회의실에 있는 팀원마다(`is_in_meeting`) 테이블 위에 종이를 그린다.
