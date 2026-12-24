@@ -92,7 +92,11 @@ export function WorkshopRoom() {
         </div>
       </div>
 
-      {me && <p className="text-sm text-muted-foreground">방향키(또는 WASD)를 누르거나 바닥을 누르면 내 캐릭터가 걷고, 의자나 소파를 누르면 앉습니다. 중앙 회의실에 들어가면 채팅창이 열립니다.</p>}
+      <p className="text-sm text-muted-foreground">
+        {me
+          ? "방향키(또는 WASD)를 누르거나 바닥을 누르면 내 캐릭터가 걷고, 의자나 소파를 누르면 앉습니다. 중앙 회의실에 들어가면 채팅창이 열립니다."
+          : "관리자 계정은 보기만 할 수 있습니다. 움직이려면 팀원 계정으로 로그인해 주세요."}
+      </p>
 
       <ul className="sr-only">
         {team.members.map((member) => (
