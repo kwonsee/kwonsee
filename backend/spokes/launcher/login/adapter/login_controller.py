@@ -4,6 +4,7 @@ from ..domian.login_model import (
     GoogleCallbackRequest,
     GoogleLoginRequest,
     GoogleLoginStart,
+    LoginRefreshRequest,
     LoginResult,
 )
 from ..interactors.login_service import loginService, supabase_config
@@ -26,3 +27,8 @@ async def finish_google_login(data: GoogleCallbackRequest) -> LoginResult:
     return await loginService(*supabase_config()).finish_google_login(
         data.auth_code, data.code_verifier
     )
+
+
+@router.post("/refresh")
+async def refresh_login(data: LoginRefreshRequest) -> LoginResult:
+    return await loginService(*supabase_config()).refresh_login(data.refresh_token)

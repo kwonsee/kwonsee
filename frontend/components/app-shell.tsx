@@ -4,6 +4,7 @@
 import { usePathname } from "next/navigation";
 import { MailDialog } from "@/components/mail-dialog";
 import { RemoteFooter } from "@/components/remote-nav";
+import { SessionKeeper } from "@/components/session-keeper";
 import { SiteHeader } from "@/components/site-header";
 import { WorkshopPresence } from "@/components/workshop-presence";
 
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {!isChat && <RemoteFooter />}
       </div>
       <MailDialog />
+      <SessionKeeper />
       <WorkshopPresence />
     </>
   );

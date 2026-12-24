@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MeetingFileView, WorkshopFileDialog, type MeetingFile } from "@/components/workshop-file-dialog";
 import { apiUrl } from "@/lib/api";
+import { handleUnauthorized } from "@/lib/session-renewal";
 import { cn } from "@/lib/utils";
 import { useWorkshopStore, type ChatBox } from "@/stores/workshop-store";
 
@@ -76,6 +77,8 @@ async function requestMessages(accessToken: string, path = "", body?: object): P
     throw new Error("백엔드 서버에 연결할 수 없습니다.");
   });
   const payload: unknown = await response.json().catch(() => null);
+  // 로그인이 끝났으면 연장을 기다린다. 연장되면 새 토큰으로 다시 묻고, 안 되면 채팅창이 닫힌다.
+  if (response.status === 401) await handleUnauthorized(accessToken);
   if (!response.ok || !payload) {
     const detail = (payload as { detail?: unknown } | null)?.detail;
     throw new Error(typeof detail === "string" && detail ? detail : "대화를 처리하지 못했습니다.");

@@ -62,13 +62,35 @@ class loginService:
 
     async def finish_google_login(self, auth_code: str, code_verifier: str) -> LoginResult:
         """콜백으로 받은 코드를 Supabase 에서 확인하고 세션으로 바꾼다."""
+        response = await self._request_token(
+            "pkce", {"auth_code": auth_code, "code_verifier": code_verifier}
+        )
+        return self._login_result(
+            response, "Google 로그인에 실패했습니다. 다시 시도해 주세요."
+        )
+
+    async def refresh_login(self, refresh_token: str) -> LoginResult:
+        """로그인이 끝나기 전에 새 토큰을 받는다. 거절되면 401, 일시적인 문제면 502 를 돌려준다."""
+        response = await self._request_token(
+            "refresh_token", {"refresh_token": refresh_token}
+        )
+        if response.status_code == 429 or response.status_code >= 500:
+            raise HTTPException(
+                status_code=502,
+                detail="로그인을 연장하지 못했습니다. 잠시 후 다시 시도합니다.",
+            )
+        return self._login_result(
+            response, "로그인이 만료되었습니다. 다시 로그인해 주세요."
+        )
+
+    async def _request_token(self, grant_type: str, body: dict) -> httpx.Response:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.post(
+                return await client.post(
                     f"{self.supabase_url}/auth/v1/token",
-                    params={"grant_type": "pkce"},
+                    params={"grant_type": grant_type},
                     headers={"apikey": self.supabase_key},
-                    json={"auth_code": auth_code, "code_verifier": code_verifier},
+                    json=body,
                 )
         except httpx.HTTPError as exc:
             raise HTTPException(
@@ -76,6 +98,8 @@ class loginService:
                 detail="Supabase 인증 서버에 연결할 수 없습니다.",
             ) from exc
 
+    @staticmethod
+    def _login_result(response: httpx.Response, error_detail: str) -> LoginResult:
         try:
             payload = response.json()
         except ValueError:
@@ -87,13 +111,16 @@ class loginService:
             or not isinstance(user, dict)
             or not user.get("id")
             or not payload.get("access_token")
+            or not payload.get("refresh_token")
         ):
             raise HTTPException(
                 status_code=401,
-                detail="Google 로그인에 실패했습니다. 다시 시도해 주세요.",
+                detail=error_detail,
             )
         return LoginResult(
             ok=True,
             access_token=payload["access_token"],
+            refresh_token=payload["refresh_token"],
+            expires_in=payload["expires_in"],
             user=LoginUser(id=user["id"], email=user.get("email")),
         )

@@ -7,6 +7,7 @@ import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { apiUrl } from "@/lib/api"
 import { startGoogleLogin } from "@/lib/google-login"
+import { readTokens } from "@/lib/session-renewal"
 import { homePath, requestAccessLevel } from "@/lib/workspace-access"
 import { cn } from "@/lib/utils"
 import { useSessionStore } from "@/stores/session-store"
@@ -26,6 +27,8 @@ import { Input } from "@/components/ui/input"
 export type LoginResponse = {
   ok?: boolean
   access_token?: string
+  refresh_token?: string
+  expires_in?: number
   user?: {
     id?: string
     email?: string
@@ -63,13 +66,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         data = {}
       }
 
-      const accessToken = data.access_token
+      const tokens = readTokens(data)
       const userId = data.user?.id
       if (
         !response.ok ||
-        data.ok !== true ||
-        typeof accessToken !== "string" ||
-        !accessToken ||
+        !tokens ||
         typeof userId !== "string" ||
         !userId
       ) {
@@ -79,13 +80,13 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 
       let accessLevel
       try {
-        accessLevel = await requestAccessLevel(accessToken)
+        accessLevel = await requestAccessLevel(tokens.accessToken)
       } catch (cause) {
         setError((cause as Error).message)
         return
       }
 
-      login({ accessToken, userId, accessLevel })
+      login({ ...tokens, userId, accessLevel })
       router.push(homePath(accessLevel))
     } catch {
       setError("백엔드 서버에 연결할 수 없어 로그인에 실패했습니다.")

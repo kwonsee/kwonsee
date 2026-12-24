@@ -28,12 +28,16 @@ function Notice({ message, href, label }: { message: string; href: string; label
 
 export function WorkshopRoom() {
   const accessToken = useSessionStore((state) => state.session?.accessToken ?? null);
+  const isExpired = useSessionStore((state) => state.isExpired);
   const { team, error, arrivedIds, setTeam } = useWorkshopStore(
     useShallow((state) => ({ team: state.team, error: state.error, arrivedIds: state.arrivedIds, setTeam: state.setTeam })),
   );
   const sceneRef = useRef<WorkshopSceneHandle>(null);
 
-  if (!accessToken) return <Notice message="작업장은 로그인한 뒤 볼 수 있습니다." href="/login" label="로그인" />;
+  if (!accessToken) {
+    const message = isExpired ? "로그인 시간이 끝났습니다. 다시 로그인해 주세요." : "작업장은 로그인한 뒤 볼 수 있습니다.";
+    return <Notice message={message} href="/login" label="로그인" />;
+  }
 
   if (!team) {
     if (error) return <Notice message={error} href="/admin" label="라운지로 돌아가기" />;

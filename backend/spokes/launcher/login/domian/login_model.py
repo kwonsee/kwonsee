@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class loginModel:
@@ -30,4 +30,10 @@ class LoginResult(BaseModel):
     # POST /login 응답과 같은 구조
     ok: bool
     access_token: str
+    refresh_token: str     # access_token 이 끝나기 전에 새로 받을 때 쓴다. 한 번 쓰면 바뀐다.
+    expires_in: int        # access_token 이 유효한 시간(초)
     user: LoginUser
+
+
+class LoginRefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=1)

@@ -8,6 +8,7 @@ import type { LoginResponse } from "@/components/login-form";
 import { Button } from "@/components/ui/button";
 import { apiUrl } from "@/lib/api";
 import { GOOGLE_VERIFIER_KEY } from "@/lib/google-login";
+import { readTokens } from "@/lib/session-renewal";
 import { homePath, requestAccessLevel } from "@/lib/workspace-access";
 import { type Session, useSessionStore } from "@/stores/session-store";
 
@@ -33,13 +34,14 @@ async function requestSession(): Promise<Session> {
   }
 
   const data: LoginResponse = await response.json().catch(() => ({}));
-  if (!response.ok || data.ok !== true || !data.access_token || !data.user?.id) {
+  const tokens = readTokens(data);
+  if (!response.ok || !tokens || !data.user?.id) {
     throw new Error(
       typeof data.detail === "string" ? data.detail : "Google 로그인에 실패했습니다. 다시 시도해 주세요.",
     );
   }
-  const accessLevel = await requestAccessLevel(data.access_token);
-  return { accessToken: data.access_token, userId: data.user.id, accessLevel };
+  const accessLevel = await requestAccessLevel(tokens.accessToken);
+  return { ...tokens, userId: data.user.id, accessLevel };
 }
 
 export function GoogleCallback() {

@@ -134,6 +134,7 @@ async def login(data: LoginRequest):
         response.status_code != 200
         or not isinstance(payload, dict)
         or not payload.get("access_token")
+        or not payload.get("refresh_token")
         or not isinstance(payload.get("user"), dict)
     ):
         raise HTTPException(
@@ -145,6 +146,8 @@ async def login(data: LoginRequest):
     return {
         "ok": True,
         "access_token": payload["access_token"],
+        "refresh_token": payload["refresh_token"],
+        "expires_in": payload["expires_in"],
         "user": {
             "id": user.get("id"),
             "email": user.get("email"),

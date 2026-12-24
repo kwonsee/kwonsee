@@ -1,6 +1,7 @@
 // 작업장 스토어: 백엔드(/workspace/team, /workspace/presence)가 돌려준 팀원·접속 상태와 내 캐릭터의 위치를 둔다.
 import { create } from "zustand";
 import { apiUrl } from "@/lib/api";
+import { handleUnauthorized } from "@/lib/session-renewal";
 import type { WorkspaceTeam } from "@/components/workshop-scene";
 
 export type Point = { x: number; y: number };
@@ -63,9 +64,14 @@ export async function syncWorkshop(accessToken: string, isMember: boolean, isCur
       setTeam(payload as WorkspaceTeam);
       return true;
     }
+    if (response.status === 401) {
+      // 연장되면 새 토큰으로 다시 시작한다. 연결 문제로 연장하지 못했으면 같은 토큰으로 계속 시도한다.
+      await handleUnauthorized(accessToken);
+      return isCurrent();
+    }
     const detail = (payload as { detail?: unknown } | null)?.detail;
     useWorkshopStore.setState({ error: typeof detail === "string" && detail ? detail : "작업장을 불러오지 못했습니다." });
-    return response.status !== 401 && response.status !== 403;
+    return response.status !== 403;
   } catch {
     if (isCurrent()) useWorkshopStore.setState({ error: "백엔드 서버에 연결할 수 없어 작업장을 불러오지 못했습니다." });
     return true;

@@ -89,6 +89,11 @@ class WorkspaceService:
                 "Authorization": f"Bearer {access_token.strip()}",
             },
         )
+        if response.status_code == 429 or response.status_code >= 500:
+            raise HTTPException(
+                status_code=502,
+                detail="로그인을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            )
         if response.status_code != 200:
             raise HTTPException(
                 status_code=401, detail="로그인이 만료되었습니다. 다시 로그인해 주세요."
