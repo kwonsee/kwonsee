@@ -21,6 +21,7 @@ WORKSPACE_TEAM = "2팀"
 MEMBER_TABLE = "users"
 PRESENCE_TABLE = "workshop_presence"
 MESSAGE_TABLE = "workshop_messages"
+READ_TABLE = "workshop_message_reads"
 # 이 시간 동안 소식이 없으면 나간 것으로 본다. 숨겨진 탭은 1분에 한 번만 알릴 수 있어 그보다 길게 둔다.
 ONLINE_SECONDS = 90
 # 작업장 자리 배정: public.users.id -> (방, 맡은 일)
@@ -227,22 +228,43 @@ class WorkspaceService:
         )
         if response.status_code >= 400:
             raise HTTPException(status_code=502, detail="대화를 불러오지 못했습니다.")
+        last_reads = await self._last_reads()
         return MeetingMessages(
             messages=[
                 MeetingMessage(
                     id=row["id"],
-                    sender_name=(
-                        "관리자"
-                        if row["member_id"] is None
-                        else names.get(row["member_id"], "이전 팀원")
-                    ),
+                    sender_name=self._chat_name(row["member_id"], names),
                     is_mine=row["member_id"] == my_id,
                     content=row["content"],
                     created_at=row["created_at"],
+                    read_by=[
+                        self._chat_name(reader_id, names)
+                        for reader_id, last_read_id in last_reads.items()
+                        if reader_id != row["member_id"] and last_read_id >= row["id"]
+                    ],
                 )
                 for row in reversed(response.json())
             ]
         )
+
+    @staticmethod
+    def _chat_name(member_id: int | None, names: dict[int, str]) -> str:
+        return "관리자" if member_id is None else names.get(member_id, "이전 팀원")
+
+    async def _last_reads(self) -> dict[int | None, int]:
+        """사람마다 마지막으로 읽은 메시지 번호. 관리자의 번호는 None 이다."""
+        response = await self._get(
+            f"{self.supabase_url}/rest/v1/{READ_TABLE}",
+            headers={"apikey": self.supabase_secret_key},
+            params={"select": "member_id,last_read_message_id", "order": "id.asc"},
+        )
+        if response.status_code >= 400:
+            raise HTTPException(
+                status_code=502, detail="읽음 표시를 불러오지 못했습니다."
+            )
+        return {
+            row["member_id"]: row["last_read_message_id"] for row in response.json()
+        }
 
     async def get_meeting_messages(self, authorization: str | None) -> MeetingMessages:
         my_id, names = await self._join_meeting(authorization)
@@ -261,6 +283,51 @@ class WorkspaceService:
         )
         if response.status_code >= 400:
             raise HTTPException(status_code=502, detail="메시지를 보내지 못했습니다.")
+        return await self._meeting_messages(my_id, names)
+
+    async def read_meeting_messages(
+        self, authorization: str | None, last_read_message_id: int
+    ) -> MeetingMessages:
+        """로그인한 본인이 이 번호의 메시지까지 읽었다고 남긴다."""
+        my_id, names = await self._join_meeting(authorization)
+        response = await self._write(
+            "POST",
+            READ_TABLE,
+            prefer="resolution=merge-duplicates,return=minimal",
+            params={"on_conflict": "member_id"},
+            json={
+                "member_id": my_id,
+                "last_read_message_id": last_read_message_id,
+                "read_at": datetime.now(UTC).isoformat(),
+            },
+        )
+        if response.status_code >= 400:
+            raise HTTPException(
+                status_code=502, detail="읽음 표시를 저장하지 못했습니다."
+            )
+        return await self._meeting_messages(my_id, names)
+
+    async def delete_meeting_message(
+        self, authorization: str | None, message_id: int
+    ) -> MeetingMessages:
+        """로그인한 본인이 보낸 메시지만 지운다. 관리자도 자기 메시지만 지울 수 있다."""
+        my_id, names = await self._join_meeting(authorization)
+        response = await self._write(
+            "DELETE",
+            MESSAGE_TABLE,
+            prefer="return=representation",
+            params={
+                "id": f"eq.{message_id}",
+                "member_id": "is.null" if my_id is None else f"eq.{my_id}",
+                "select": "id",
+            },
+        )
+        if response.status_code >= 400:
+            raise HTTPException(status_code=502, detail="메시지를 지우지 못했습니다.")
+        if not response.json():
+            raise HTTPException(
+                status_code=404, detail="내가 보낸 메시지만 지울 수 있습니다."
+            )
         return await self._meeting_messages(my_id, names)
 
     @staticmethod

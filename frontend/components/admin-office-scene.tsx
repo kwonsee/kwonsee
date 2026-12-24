@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { PixelCharacter, SPRITE_HEIGHT, SPRITE_WIDTH, type CharacterId } from "@/components/pixel-character";
 
-export type TeamId = "analysis" | "consulting" | "operations" | "lobby";
+export type TeamId = "analysis" | "consulting" | "operations" | "lobby" | "development";
 export type Employee = {
   role: string;
   task: string;
@@ -21,10 +21,10 @@ export const TEAMS: Team[] = [
     label: "분석실",
     color: "#3b7dd8",
     employees: [
-      { role: "타이타닉 분석가", task: "생존 예측", href: "/titanic", character: "titanic", x: 10.6, y: 2.4 },
-      { role: "특성 엔지니어", task: "특성 테이블", href: "/features", character: "feature", x: 13.6, y: 2.4 },
-      { role: "게이머", task: "게임개발실", href: "/admin/game", character: "cctv", x: 9.2, y: 6.9 },
-      { role: "보고 에이전트", task: "주가·날씨 보고", href: "/admin/report", character: "map", x: 12.2, y: 6.9 },
+      { role: "타이타닉 분석가", task: "생존 예측", href: "/titanic", character: "titanic", x: 11.4, y: 1.9 },
+      { role: "특성 엔지니어", task: "특성 테이블", href: "/features", character: "feature", x: 16.6, y: 1.9 },
+      { role: "게이머", task: "게임개발실", href: "/admin/game", character: "cctv", x: 11.4, y: 6.4 },
+      { role: "보고 에이전트", task: "주가·날씨 보고", href: "/admin/report", character: "map", x: 16.6, y: 6.4 },
     ],
   },
   {
@@ -32,25 +32,38 @@ export const TEAMS: Team[] = [
     label: "상담실",
     color: "#e0633f",
     employees: [
-      { role: "페르소나", task: "사주 관리", href: "/admin/persona", character: "persona", x: 9.8, y: 13.6 },
-      { role: "챗봇", task: "질문 답변", href: "/chat", character: "chatbot", x: 12.8, y: 13.6 },
+      { role: "페르소나", task: "사주 관리", href: "/admin/persona", character: "persona", x: 11.4, y: 23 },
+      { role: "챗봇", task: "질문 답변", href: "/chat", character: "chatbot", x: 16.2, y: 23 },
     ],
   },
   {
     id: "operations",
     label: "운영실",
     color: "#5d9446",
-    employees: [{ role: "메일 관리자", task: "메일 관리", href: "/mail", character: "mail", x: 18.2, y: 12.8 }],
+    employees: [{ role: "메일 관리자", task: "메일 관리", href: "/mail", character: "mail", x: 23.6, y: 23 }],
   },
   {
     id: "lobby",
     label: "로비",
     color: "#8a5cc2",
-    employees: [{ role: "안내원", task: "준비 중", href: null, character: "guide", x: 6.4, y: 14.6 }],
+    employees: [{ role: "안내원", task: "준비 중", href: null, character: "guide", x: 17.5, y: 13.4 }],
+  },
+  {
+    id: "development",
+    label: "개발실",
+    color: "#c2478f",
+    employees: [
+      { role: "아키텍트", task: "준비 중", href: null, character: "architect", x: 22.6, y: 1.9 },
+      { role: "DBA", task: "준비 중", href: null, character: "dba", x: 29.2, y: 1.9 },
+      { role: "디벨로퍼", task: "준비 중", href: null, character: "developer", x: 35.8, y: 1.9 },
+      { role: "오퍼레이터", task: "준비 중", href: null, character: "operator", x: 22.6, y: 6.4 },
+      { role: "퍼블리셔", task: "준비 중", href: null, character: "publisher", x: 29.2, y: 6.4 },
+      { role: "데브옵스", task: "준비 중", href: null, character: "devops", x: 35.8, y: 6.4 },
+    ],
   },
 ];
 
-export const BOSS = { x: 18.4, y: 7.2 };
+export const BOSS = { x: 34.4, y: 23.2 };
 
 // 팀원들의 자리. 직원이 없는 구역이라 TEAMS 와 따로 두고, 누르면 작업장으로 간다.
 export const WORKSHOP = {
@@ -58,19 +71,23 @@ export const WORKSHOP = {
   color: "#1f8a86",
   href: "/workshop",
   desks: [
-    { x: 16.9, y: 2.6 },
-    { x: 19.4, y: 2.6 },
+    { x: 1.6, y: 23.4 },
+    { x: 6, y: 23.4 },
   ],
 };
 
-export const VIEW_WIDTH = 1600;
-export const VIEW_HEIGHT = 900;
-const FLOOR_X = 22;
-const FLOOR_Y = 18;
+export const VIEW_WIDTH = 2560;
+export const VIEW_HEIGHT = 1440;
+const FLOOR_X = 41;
+const FLOOR_Y = 28;
+// 로비가 가운데를 가로지르고, 방은 그 앞뒤로 한 줄씩 있다.
+const ROOM_DEPTH = 9;
+const LOBBY_Y = ROOM_DEPTH;
+const FRONT_Y = 19;
 const DESK_WIDTH = 2.3;
 
 export function project(x: number, y: number, z = 0): [number, number] {
-  return [728 + (x - y) * 36, 130 + (x + y) * 18 - z * 36];
+  return [1046 + (x - y) * 36, 130 + (x + y) * 18 - z * 36];
 }
 
 function points(...corners: [number, number, number][]): string {
@@ -236,6 +253,66 @@ export function Bookcase({ x }: { x: number }) {
   );
 }
 
+type RoomFloorProps = { x: number; y: number; w: number; d?: number; color: string };
+
+function RoomFloor({ x, y, w, d = ROOM_DEPTH, color }: RoomFloorProps) {
+  return (
+    <polygon
+      points={points([x + 0.3, y + 0.3, 0], [x + w - 0.3, y + 0.3, 0], [x + w - 0.3, y + d - 0.3, 0], [x + 0.3, y + d - 0.3, 0])}
+      fill={color}
+      opacity=".24"
+    />
+  );
+}
+
+const PARTITION_HEIGHT = 1.5;
+
+// 바닥의 두 점을 잇는 유리 파티션
+function GlassPanel({ from, to }: { from: [number, number]; to: [number, number] }) {
+  return (
+    <>
+      <polygon
+        points={points([...from, 0], [...to, 0], [...to, PARTITION_HEIGHT], [...from, PARTITION_HEIGHT])}
+        fill="#e4f1fa"
+        fillOpacity=".5"
+        stroke="#fff"
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <polyline points={points([...from, 0], [...to, 0])} stroke="#8d7a86" strokeWidth="5" strokeLinecap="round" />
+    </>
+  );
+}
+
+// 옆방과 나누는 파티션. 가운데는 드나드는 문으로 비워 둔다.
+function Partition({ x, y }: { x: number; y: number }) {
+  return (
+    <>
+      <GlassPanel from={[x, y + 0.2]} to={[x, y + 3.3]} />
+      <GlassPanel from={[x, y + 5.7]} to={[x, y + ROOM_DEPTH - 0.2]} />
+    </>
+  );
+}
+
+// 로비와 방을 나누는 파티션. edges 는 방의 경계이고, 방마다 가운데에 문이 있다.
+function LobbyPartitions({ y, edges }: { y: number; edges: number[] }) {
+  return edges.slice(1).map((right, index) => {
+    const left = edges[index];
+    const middle = (left + right) / 2;
+    return (
+      <g key={left}>
+        <GlassPanel from={[left + 0.2, y]} to={[middle - 1.5, y]} />
+        <GlassPanel from={[middle + 1.5, y]} to={[right - 0.2, y]} />
+      </g>
+    );
+  });
+}
+
+// 가구 묶음을 바닥 칸만큼 옮긴다.
+function Moved({ x, y, children }: { x: number; y: number; children: ReactNode }) {
+  return <g transform={`translate(${(x - y) * 36} ${(x + y) * 18})`}>{children}</g>;
+}
+
 export function Cafe() {
   return (
     <>
@@ -344,7 +421,6 @@ export function Elevator() {
 function BossDesk() {
   return (
     <>
-      <Disc x={BOSS.x + 1.2} y={BOSS.y + 0.4} r={1.9} fill="#f3cf8e" opacity={0.7} />
       <Box x={BOSS.x + 0.5} y={BOSS.y - 1} w={1.1} d={0.3} h={2.1} color="#5b331b" />
       <Seated x={BOSS.x + 1} y={BOSS.y - 0.35} character="boss" shirt="#2f3550" />
       <Box x={BOSS.x} y={BOSS.y} w={2.6} d={1.2} h={1} color="#a5673a" />
@@ -357,8 +433,11 @@ function BossDesk() {
 function Workshop({ dimmed }: { dimmed: boolean }) {
   return (
     <g opacity={dimmed ? 0.25 : 1} className="transition-opacity">
-      <Disc x={19.2} y={3} r={2.6} fill="#8fd0c8" opacity={0.7} />
-      <Sign x={17.7} y={1.1} w={3} label={WORKSHOP.label} color={WORKSHOP.color} />
+      <RoomFloor x={0} y={FRONT_Y} w={10} color={WORKSHOP.color} />
+      <Moved x={0} y={FRONT_Y + 0.1}>
+        <Bookcase x={0.8} />
+      </Moved>
+      <Sign x={4.8} y={19.7} w={3} label={WORKSHOP.label} color={WORKSHOP.color} />
       {WORKSHOP.desks.map((desk) => (
         <Workstation key={desk.x} x={desk.x} y={desk.y} color={WORKSHOP.color} laptop={shade(WORKSHOP.color, 25)} />
       ))}
@@ -385,7 +464,7 @@ function TeamZone({ team, dimmed, children }: { team: Team; dimmed: boolean; chi
 }
 
 export function OfficeScene({ activeTeam }: { activeTeam: TeamId | null }) {
-  const [analysis, consulting, operations, lobby] = TEAMS;
+  const [analysis, consulting, operations, lobby, development] = TEAMS;
   const isDimmed = (team: Team) => activeTeam !== null && activeTeam !== team.id;
 
   return (
@@ -398,42 +477,61 @@ export function OfficeScene({ activeTeam }: { activeTeam: TeamId | null }) {
       </defs>
       <Floor />
       <Railing />
+
+      {/* 뒷줄: 휴게실, 분석실, 개발실 */}
+      <RoomFloor x={0} y={0} w={10} color="#7fa8c9" />
       <Plant x={0.9} y={0.9} size={1.2} />
       <Cafe />
-      <Plant x={10.2} y={0.8} />
-      <Plant x={14.6} y={0.7} />
-      <Bookcase x={16.2} />
-      <Bookcase x={18.9} />
       <Lounge />
-      <Plant x={0.9} y={8.6} />
-      <GameZone />
-      <Plant x={0.8} y={13.4} size={1.1} />
-      <MeetingTable />
+      <Partition x={10} y={0} />
       <TeamZone team={analysis} dimmed={isDimmed(analysis)}>
-        <Disc x={12.8} y={5.3} r={3.9} fill="#8fb9ea" opacity={0.6} />
-        <Sign x={11.7} y={1} w={3} label={analysis.label} color={analysis.color} />
+        <RoomFloor x={10} y={0} w={11} color={analysis.color} />
+        <Sign x={14.5} y={0.5} w={3} label={analysis.label} color={analysis.color} />
       </TeamZone>
-      <Plant x={16.3} y={1.9} size={0.9} />
-      <Workshop dimmed={activeTeam !== null} />
-      <BossDesk />
-      <Elevator />
-      <Plant x={5} y={16.9} />
+      <Partition x={21} y={0} />
+      <TeamZone team={development} dimmed={isDimmed(development)}>
+        <RoomFloor x={21} y={0} w={20} color={development.color} />
+        <Sign x={32.4} y={0.5} w={3} label={development.label} color={development.color} />
+      </TeamZone>
+      <LobbyPartitions y={LOBBY_Y} edges={[0, 10, 21, FLOOR_X]} />
+
+      {/* 가운데: 로비 */}
+      <RoomFloor x={0} y={LOBBY_Y} w={FLOOR_X} d={FRONT_Y - LOBBY_Y} color={lobby.color} />
+      <Moved x={-1.1} y={-2.6}>
+        <Elevator />
+      </Moved>
+      <Moved x={5} y={1.9}>
+        <GameZone />
+      </Moved>
       <TeamZone team={lobby} dimmed={isDimmed(lobby)}>
-        <Disc x={7.6} y={15.1} r={1.8} fill="#cdb2ea" opacity={0.65} />
-        <Sign x={6} y={13.4} w={2.8} label={lobby.label} color={lobby.color} />
+        <Disc x={18.6} y={14} r={3.2} fill="#cdb2ea" opacity={0.65} />
+        <Sign x={13} y={13} w={2.8} label={lobby.label} color={lobby.color} />
       </TeamZone>
-      <TeamZone team={operations} dimmed={isDimmed(operations)}>
-        <Disc x={19.3} y={13.2} r={2} fill="#b5d79a" opacity={0.75} />
-        <Sign x={17.9} y={11.5} w={2.8} label={operations.label} color={operations.color} />
-      </TeamZone>
+      <Moved x={21.5} y={5.9}>
+        <MeetingTable />
+      </Moved>
+      <Plant x={35.5} y={11.4} size={1.2} />
+      <Plant x={39.7} y={17.4} size={1.2} />
+      <LobbyPartitions y={FRONT_Y} edges={[0, 10, 20, 30, FLOOR_X]} />
+
+      {/* 앞줄: 작업장, 상담실, 운영실, 대표실 */}
+      <Workshop dimmed={activeTeam !== null} />
+      <Partition x={10} y={FRONT_Y} />
       <TeamZone team={consulting} dimmed={isDimmed(consulting)}>
-        <Disc x={12.5} y={14.1} r={2.7} fill="#f3a58c" opacity={0.6} />
-        <Sign x={10.6} y={12.4} w={3} label={consulting.label} color={consulting.color} />
+        <RoomFloor x={10} y={FRONT_Y} w={10} color={consulting.color} />
+        <Sign x={13.5} y={19.7} w={3} label={consulting.label} color={consulting.color} />
       </TeamZone>
-      <Plant x={21.2} y={10.4} />
-      <Plant x={11.5} y={17.3} />
-      <Plant x={20.2} y={16.9} size={1.2} />
-      <Plant x={16.8} y={17} size={1.2} />
+      <Partition x={20} y={FRONT_Y} />
+      <TeamZone team={operations} dimmed={isDimmed(operations)}>
+        <RoomFloor x={20} y={FRONT_Y} w={10} color={operations.color} />
+        <Sign x={23.6} y={19.7} w={2.8} label={operations.label} color={operations.color} />
+      </TeamZone>
+      <Plant x={28.7} y={26.7} />
+      <Partition x={30} y={FRONT_Y} />
+      <RoomFloor x={30} y={FRONT_Y} w={11} color="#d9a441" />
+      <Sign x={34} y={19.7} w={3} label="대표실" color="#2f3550" />
+      <BossDesk />
+      <Plant x={39.7} y={26.7} size={1.2} />
     </svg>
   );
 }

@@ -16,7 +16,7 @@ class WorkspaceAccess(BaseModel):
 
 
 WorkshopRoom = Literal["AA", "DBA", "DEV", "FE"]
-# 팀원이 고를 수 있는 캐릭터 (frontend/components/pixel-character.tsx 의 LOOKS 에서 대표님만 뺀 것)
+# 팀원이 고를 수 있는 캐릭터 (frontend/components/pixel-character.tsx 의 LOOKS 에서 대표님과 개발실 직원을 뺀 것)
 WorkshopCharacter = Literal[
     "titanic", "feature", "cctv", "map", "persona", "chatbot", "mail", "guide"
 ]
@@ -77,6 +77,12 @@ class MeetingMessage(BaseModel):
     is_mine: bool
     content: str
     created_at: datetime
+    # 이 메시지를 읽은 사람들의 이름. 보낸 사람은 넣지 않는다.
+    read_by: list[str]
+
+
+class MeetingReadRequest(BaseModel):
+    last_read_message_id: int = Field(ge=1)
 
 
 class MeetingMessages(BaseModel):
