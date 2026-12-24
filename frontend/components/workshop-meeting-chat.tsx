@@ -3,15 +3,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent, PointerEvent } from "react";
-import { ALargeSmall, ChevronDown, ChevronUp, MessagesSquare, Send, Smile, Trash2 } from "lucide-react";
+import { ALargeSmall, ChevronDown, ChevronUp, MessagesSquare, Paperclip, Send, Smile, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MeetingFileView, WorkshopFileDialog, type MeetingFile } from "@/components/workshop-file-dialog";
 import { apiUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useWorkshopStore, type ChatBox } from "@/stores/workshop-store";
 
 // 백엔드 페이로드 형식 (backend/spokes/workspace/teamroom/domain/workspace_model.py 의 MeetingMessage, MeetingMessages)
-type MeetingMessage = { id: number; sender_name: string; is_mine: boolean; content: string; created_at: string; read_by: string[] };
+type MeetingMessage = { id: number; sender_name: string; is_mine: boolean; content: string; created_at: string; read_by: string[]; file: MeetingFile | null };
 type MeetingMessages = { messages: MeetingMessage[] };
 
 const REFRESH_INTERVAL = 3_000;
@@ -65,8 +66,12 @@ function resizeEdge(start: number, size: number, move: number, side: number, min
 async function requestMessages(accessToken: string, path = "", body?: object): Promise<MeetingMessage[]> {
   const response = await fetch(apiUrl(`/workspace/meeting-messages${path}`), {
     method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-    body: body && JSON.stringify(body),
+    headers: {
+      // 파일(FormData)은 브라우저가 형식을 직접 붙인다.
+      ...(!(body instanceof FormData) && { "Content-Type": "application/json" }),
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: body instanceof FormData ? body : body && JSON.stringify(body),
   }).catch(() => {
     throw new Error("백엔드 서버에 연결할 수 없습니다.");
   });
@@ -90,6 +95,7 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
   // 채팅창은 로그인하고 회의실에 들어간 뒤에만 그려지므로 처음부터 저장된 값을 읽어도 된다.
   const [fontSize, setFontSize] = useState(savedFontSize);
   const [isFontOpen, setIsFontOpen] = useState(false);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isEmojiOpen, setIsEmojiOpen] = useState(false);
   // 지울지 묻고 있는 메시지
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -206,6 +212,20 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
     });
   }
 
+  // 실패하면 올리기 창이 이유를 보여 준다.
+  async function upload(file: File, content: string) {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("content", content);
+    sendCount.current += 1;
+    try {
+      setMessages(await requestMessages(accessToken, "/files", body));
+      setError(null);
+    } finally {
+      sendCount.current += 1;
+    }
+  }
+
   function changeFontSize(size: number) {
     setFontSize(size);
     try {
@@ -317,14 +337,17 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
                   {message.is_mine ? "나" : message.sender_name}{" "}
                   {new Date(message.created_at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}
                 </span>
-                <p
-                  className={cn(
-                    "rounded-lg px-3 py-2 wrap-anywhere whitespace-pre-wrap",
-                    message.is_mine ? "bg-emerald-700 text-white" : "bg-muted",
-                  )}
-                >
-                  {message.content}
-                </p>
+                {message.file && <MeetingFileView accessToken={accessToken} messageId={message.id} file={message.file} />}
+                {message.content && (
+                  <p
+                    className={cn(
+                      "rounded-lg px-3 py-2 wrap-anywhere whitespace-pre-wrap",
+                      message.is_mine ? "bg-emerald-700 text-white" : "bg-muted",
+                    )}
+                  >
+                    {message.content}
+                  </p>
+                )}
                 {message.is_mine && (
                   <div className="flex flex-wrap items-center justify-end gap-1 text-[0.85em] text-muted-foreground">
                     <span className="wrap-anywhere">{message.read_by.length > 0 ? `읽음 ${message.read_by.join(", ")}` : "안 읽음"}</span>
@@ -383,6 +406,9 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
             >
               <Smile aria-hidden="true" />
             </Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="파일·이미지 올리기" onClick={() => setIsUploadOpen(true)}>
+              <Paperclip aria-hidden="true" />
+            </Button>
             <Input
               ref={inputRef}
               style={{ fontSize }}
@@ -397,6 +423,7 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
               <Send aria-hidden="true" />
             </Button>
           </form>
+          {isUploadOpen && <WorkshopFileDialog onClose={() => setIsUploadOpen(false)} onUpload={upload} />}
           {RESIZE_HANDLES.map(({ x, y, className }) => (
             <div
               key={`${x},${y}`}

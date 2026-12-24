@@ -71,6 +71,13 @@ class MeetingMessageRequest(BaseModel):
     ]
 
 
+class MeetingFile(BaseModel):
+    name: str
+    size: int
+    # 대화에 바로 보여 줄 수 있는 이미지면 True
+    is_image: bool
+
+
 class MeetingMessage(BaseModel):
     id: int
     sender_name: str
@@ -79,6 +86,8 @@ class MeetingMessage(BaseModel):
     created_at: datetime
     # 이 메시지를 읽은 사람들의 이름. 보낸 사람은 넣지 않는다.
     read_by: list[str]
+    # 함께 올린 파일. 없으면 None 이다.
+    file: MeetingFile | None
 
 
 class MeetingReadRequest(BaseModel):

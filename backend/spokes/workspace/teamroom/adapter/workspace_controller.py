@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Header
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, Header, Response, UploadFile
 
 from spokes.workspace.teamroom.domain.workspace_model import (
     MeetingMessageRequest,
@@ -51,6 +53,34 @@ async def send_meeting_message(
     authorization: str | None = Header(default=None),
 ) -> MeetingMessages:
     return await WorkspaceService().send_meeting_message(authorization, data.content)
+
+
+@router.post("/meeting-messages/files", response_model=MeetingMessages)
+async def send_meeting_file(
+    file: Annotated[UploadFile, File()],
+    content: Annotated[str, Form(max_length=500)] = "",
+    authorization: str | None = Header(default=None),
+) -> MeetingMessages:
+    return await WorkspaceService().send_meeting_file(authorization, file, content)
+
+
+@router.get("/meeting-messages/{message_id}/file")
+async def get_meeting_file(
+    message_id: int,
+    authorization: str | None = Header(default=None),
+) -> Response:
+    data, media_type = await WorkspaceService().get_meeting_file(
+        authorization, message_id
+    )
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": "attachment",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @router.post("/meeting-messages/read", response_model=MeetingMessages)

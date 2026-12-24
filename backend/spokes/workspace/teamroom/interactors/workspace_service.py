@@ -1,11 +1,13 @@
 from datetime import UTC, datetime, timedelta
 from typing import get_args
+from uuid import uuid4
 
 import httpx
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 
 from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
 from spokes.workspace.teamroom.domain.workspace_model import (
+    MeetingFile,
     MeetingMessage,
     MeetingMessages,
     WorkshopCharacter,
@@ -37,6 +39,11 @@ MEETING_ROOM_Y = (262, 634)
 # 회의실 채팅에 보여 줄 지난 대화
 MEETING_HISTORY_HOURS = 24
 MEETING_HISTORY_LIMIT = 50
+# 회의실 채팅에 올린 파일을 두는 Supabase Storage 의 비공개 보관함
+FILE_BUCKET = "workshop-files"
+# Vercel 이 한 번에 받는 크기(4.5MB)보다 작게 둔다.
+MEETING_FILE_MAX_BYTES = 4 * 1024 * 1024
+DEFAULT_FILE_TYPE = "application/octet-stream"
 
 
 class WorkspaceService:
@@ -220,7 +227,7 @@ class WorkspaceService:
             f"{self.supabase_url}/rest/v1/{MESSAGE_TABLE}",
             headers={"apikey": self.supabase_secret_key},
             params={
-                "select": "id,member_id,content,created_at",
+                "select": "id,member_id,content,created_at,file_path,file_name,file_type,file_size",
                 "created_at": f"gte.{since.isoformat()}",
                 "order": "id.desc",
                 "limit": str(MEETING_HISTORY_LIMIT),
@@ -242,6 +249,15 @@ class WorkspaceService:
                         for reader_id, last_read_id in last_reads.items()
                         if reader_id != row["member_id"] and last_read_id >= row["id"]
                     ],
+                    file=(
+                        MeetingFile(
+                            name=row["file_name"],
+                            size=row["file_size"],
+                            is_image=row["file_type"] != DEFAULT_FILE_TYPE,
+                        )
+                        if row["file_path"]
+                        else None
+                    ),
                 )
                 for row in reversed(response.json())
             ]
@@ -285,6 +301,107 @@ class WorkspaceService:
             raise HTTPException(status_code=502, detail="메시지를 보내지 못했습니다.")
         return await self._meeting_messages(my_id, names)
 
+    async def _storage(
+        self,
+        method: str,
+        file_path: str,
+        content: bytes | None = None,
+        content_type: str | None = None,
+    ) -> httpx.Response:
+        headers = {
+            "apikey": self.supabase_secret_key,
+            "Authorization": f"Bearer {self.supabase_secret_key}",
+        }
+        if content_type:
+            headers["Content-Type"] = content_type
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                return await client.request(
+                    method,
+                    f"{self.supabase_url}/storage/v1/object/{FILE_BUCKET}/{file_path}",
+                    headers=headers,
+                    content=content,
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=502, detail="파일 보관함에 연결할 수 없습니다."
+            ) from exc
+
+    @staticmethod
+    def _file_type(data: bytes) -> str:
+        """화면에 바로 보여 줄 이미지인지 파일 내용으로 확인한다. 이름이나 보낸 쪽이 알린 종류는 믿지 않는다."""
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            return "image/png"
+        if data.startswith(b"\xff\xd8\xff"):
+            return "image/jpeg"
+        if data.startswith((b"GIF87a", b"GIF89a")):
+            return "image/gif"
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            return "image/webp"
+        return DEFAULT_FILE_TYPE
+
+    async def send_meeting_file(
+        self, authorization: str | None, file: UploadFile, content: str
+    ) -> MeetingMessages:
+        """파일을 비공개 보관함에 두고, 로그인한 본인의 이름으로 메시지를 남긴다."""
+        my_id, names = await self._join_meeting(authorization)
+        data = await file.read(MEETING_FILE_MAX_BYTES + 1)
+        if not data:
+            raise HTTPException(status_code=400, detail="빈 파일은 올릴 수 없습니다.")
+        if len(data) > MEETING_FILE_MAX_BYTES:
+            raise HTTPException(
+                status_code=413, detail="파일은 한 개에 4MB까지 올릴 수 있습니다."
+            )
+        file_name = "".join(c for c in file.filename or "" if c.isprintable())
+        file_type = self._file_type(data)
+        file_path = uuid4().hex
+        response = await self._storage("POST", file_path, data, file_type)
+        if response.status_code >= 400:
+            raise HTTPException(status_code=502, detail="파일을 저장하지 못했습니다.")
+        response = await self._write(
+            "POST",
+            MESSAGE_TABLE,
+            prefer="return=minimal",
+            json={
+                "member_id": my_id,
+                "content": content.strip(),
+                "file_path": file_path,
+                "file_name": file_name[-200:] or "파일",
+                "file_type": file_type,
+                "file_size": len(data),
+            },
+        )
+        if response.status_code >= 400:
+            await self._storage("DELETE", file_path)
+            raise HTTPException(status_code=502, detail="메시지를 보내지 못했습니다.")
+        return await self._meeting_messages(my_id, names)
+
+    async def get_meeting_file(
+        self, authorization: str | None, message_id: int
+    ) -> tuple[bytes, str]:
+        """대화에 보이는 메시지의 파일만 내려 준다."""
+        await self._join_meeting(authorization)
+        since = datetime.now(UTC) - timedelta(hours=MEETING_HISTORY_HOURS)
+        response = await self._get(
+            f"{self.supabase_url}/rest/v1/{MESSAGE_TABLE}",
+            headers={"apikey": self.supabase_secret_key},
+            params={
+                "select": "file_path,file_type",
+                "id": f"eq.{message_id}",
+                "created_at": f"gte.{since.isoformat()}",
+                "file_path": "not.is.null",
+            },
+        )
+        if response.status_code >= 400:
+            raise HTTPException(status_code=502, detail="파일을 불러오지 못했습니다.")
+        rows = response.json()
+        if not rows:
+            raise HTTPException(status_code=404, detail="파일을 찾을 수 없습니다.")
+        stored = await self._storage("GET", rows[0]["file_path"])
+        if stored.status_code >= 400:
+            raise HTTPException(status_code=502, detail="파일을 불러오지 못했습니다.")
+        return stored.content, rows[0]["file_type"]
+
     async def read_meeting_messages(
         self, authorization: str | None, last_read_message_id: int
     ) -> MeetingMessages:
@@ -319,15 +436,23 @@ class WorkspaceService:
             params={
                 "id": f"eq.{message_id}",
                 "member_id": "is.null" if my_id is None else f"eq.{my_id}",
-                "select": "id",
+                "select": "id,file_path",
             },
         )
         if response.status_code >= 400:
             raise HTTPException(status_code=502, detail="메시지를 지우지 못했습니다.")
-        if not response.json():
+        deleted = response.json()
+        if not deleted:
             raise HTTPException(
                 status_code=404, detail="내가 보낸 메시지만 지울 수 있습니다."
             )
+        if deleted[0]["file_path"]:
+            response = await self._storage("DELETE", deleted[0]["file_path"])
+            if response.status_code >= 400:
+                raise HTTPException(
+                    status_code=502,
+                    detail="메시지는 지웠지만 파일을 보관함에서 지우지 못했습니다.",
+                )
         return await self._meeting_messages(my_id, names)
 
     @staticmethod
