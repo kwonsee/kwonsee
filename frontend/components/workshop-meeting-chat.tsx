@@ -20,12 +20,8 @@ const REFRESH_INTERVAL = 3_000;
 const MESSAGE_MAX_LENGTH = 500;
 const EMOJIS = ["😀", "😂", "😊", "😍", "😎", "🤔", "😅", "😭", "😡", "😴", "👍", "👎", "👏", "🙏", "💪", "👌", "❤️", "🔥", "🎉", "✨", "✅", "❌", "☕", "🍕"];
 // 글씨 크기(px). 고른 크기는 이 브라우저에 저장한다.
-const FONT_SIZES = [
-  { label: "작게", size: 12 },
-  { label: "보통", size: 14 },
-  { label: "크게", size: 17 },
-  { label: "아주 크게", size: 20 },
-];
+const MIN_FONT_SIZE = 12;
+const MAX_FONT_SIZE = 20;
 const DEFAULT_FONT_SIZE = 14;
 const FONT_SIZE_KEY = "meeting-chat-font-size";
 const MIN_WIDTH = 260;
@@ -47,7 +43,7 @@ const RESIZE_HANDLES = [
 function savedFontSize(): number {
   try {
     const saved = Number(localStorage.getItem(FONT_SIZE_KEY));
-    return FONT_SIZES.some(({ size }) => size === saved) ? saved : DEFAULT_FONT_SIZE;
+    return saved >= MIN_FONT_SIZE && saved <= MAX_FONT_SIZE ? saved : DEFAULT_FONT_SIZE;
   } catch {
     return DEFAULT_FONT_SIZE;
   }
@@ -312,19 +308,24 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
       {!isFolded && (
         <>
           {isFontOpen && (
-            <div role="group" aria-label="글씨 크기" className="flex shrink-0 gap-1 border-b px-3 py-2">
-              {FONT_SIZES.map(({ label, size }) => (
-                <Button
-                  key={size}
-                  variant={size === fontSize ? "default" : "outline"}
-                  size="xs"
-                  className="flex-1"
-                  aria-pressed={size === fontSize}
-                  onClick={() => changeFontSize(size)}
-                >
-                  {label}
-                </Button>
-              ))}
+            <div className="flex shrink-0 items-center gap-3 border-b px-4 py-2 text-muted-foreground">
+              <span className="text-xs" aria-hidden="true">
+                가
+              </span>
+              <input
+                type="range"
+                aria-label="글씨 크기"
+                aria-valuetext={`${fontSize}px`}
+                min={MIN_FONT_SIZE}
+                max={MAX_FONT_SIZE}
+                step={1}
+                value={fontSize}
+                onChange={(event) => changeFontSize(Number(event.target.value))}
+                className="h-6 min-w-0 flex-1 cursor-pointer accent-emerald-600"
+              />
+              <span className="text-xl leading-none" aria-hidden="true">
+                가
+              </span>
             </div>
           )}
           <ul
