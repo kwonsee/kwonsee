@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Header
 
 from spokes.admin.game.domain.game_model import GamePromptList, GamePromptRequest
-from spokes.admin.game.interactors.game_service import GameService
+from spokes.admin.game.use_cases.game_service import GameService
 
 router = APIRouter(prefix="/admin/game")
 

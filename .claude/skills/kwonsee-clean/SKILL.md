@@ -20,6 +20,8 @@ python .claude/skills/kwonsee-clean/scripts/scaffold.py --target <기능 폴더>
 
 ## 만들어지는 구조
 
+- `data/` 는 만들지 않는다. 기능 폴더에 **빈 `data/`** 가 있으면 지운다(필수 규칙 7).
+
 기준은 `backend/spokes/workspace/titanic` 이고, `seoul` 과 공통인 부분을 함께 반영했다.
 
 - 기능 폴더 자신을 포함한 **모든 폴더**에 빈 `__init__.py` 를 만든다.
@@ -87,3 +89,4 @@ python .claude/skills/kwonsee-clean/scripts/scaffold.py --target <기능 폴더>
 4. 생성 파일에는 클래스와 `pass` 인 `__init__` 외의 코드를 넣지 않는다. 그 이상의 코딩은 사용자 승인 후에만 한다(`.claude/rules/Naming Convention.md`).
 5. VS Code 감시 스크립트(`.vscode/py_class_watcher.ps1`)가 켜져 있으면 `adapter/outbound/repository/` 폴더 생성 때 `outbound_repository.py` 가 자동으로 생길 수 있다. 실행 후 그런 파일이 생겼으면 보고만 하고 지우지 않는다.
 6. 끝나면 스크립트 출력의 `Done: N created, M preserved.` 줄과 만들어진 최상위 폴더 목록을 보고한다.
+7. `data/` 는 항상 정리한다. 파일이 하나도 없으면 스크립트가 지우고 `REMOVED` 로 알린다. 파일이 있으면 지우지 않고 `KEPT` 로 알리므로, 파일 목록·그 파일을 읽는 코드·git 에 있는지를 보여 주고 지울지 사용자에게 묻는다.

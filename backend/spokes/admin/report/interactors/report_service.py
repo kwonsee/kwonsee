@@ -9,7 +9,7 @@ from spokes.admin.report.domain.report_model import (
     StockReport,
     WeatherReport,
 )
-from spokes.launcher.workspace.interactors.workspace_service import WorkspaceService
+from spokes.workspace.teamroom.interactors.workspace_service import WorkspaceService
 
 KST = timezone(timedelta(hours=9))
 SUNDAY, MONDAY = 6, 0

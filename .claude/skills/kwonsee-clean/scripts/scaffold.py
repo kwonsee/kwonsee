@@ -2,7 +2,7 @@
 
 Hexagonal (adapter inbound/outbound, ports) + Clean (use_cases) + DDD (domain entities/vos).
 Creates missing folders, an empty __init__.py in every folder, and one module per layer
-holding a default class; existing files are never modified.
+holding a default class; existing files are never modified. An empty data/ folder is removed.
 """
 
 from __future__ import annotations
@@ -154,6 +154,21 @@ def scaffold(target: Path) -> tuple[list[Path], list[Path]]:
     return created, skipped
 
 
+def clean_data(target: Path) -> str | None:
+    """Remove target/data when it holds no files; a data folder with files is kept and reported."""
+    data = target / "data"
+    if is_link(data) or not data.is_dir():
+        return None
+    files = sum(1 for path in data.rglob("*") if is_link(path) or not path.is_dir())
+    if files:
+        return f"KEPT     {{}} ({files} files; delete only after user approval)"
+    # rmdir (not rmtree) so a file that appears meanwhile is never deleted.
+    for directory in sorted(data.rglob("*"), key=lambda path: len(path.parts), reverse=True):
+        directory.rmdir()
+    data.rmdir()
+    return "REMOVED  {} (empty)"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, help="Existing project-relative path or unique folder name")
@@ -170,6 +185,9 @@ def main() -> int:
             print(f"CREATED  {path.relative_to(root)}")
         for path in skipped:
             print(f"SKIPPED  {path.relative_to(root)} (existing file preserved)")
+        data_result = clean_data(target)
+        if data_result:
+            print(data_result.format((target / "data").relative_to(root)))
         print(f"Done: {len(created)} created, {len(skipped)} preserved.")
         return 0
     except (ValueError, OSError) as error:

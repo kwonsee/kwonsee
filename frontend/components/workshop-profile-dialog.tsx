@@ -1,4 +1,4 @@
-// 내 캐릭터 설정: 작업장에 보일 내 이름·직책·캐릭터를 골라 백엔드(POST /workspace/profile)에 저장한다.
+// 내 캐릭터 설정: 작업장에 보일 내 이름·직책·캐릭터를 골라 백엔드(POST /workspace/profile)에 저장하고, 비밀번호도 변경한다.
 "use client";
 
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROOMS, type WorkshopCharacter, type WorkspaceMember, type WorkspaceTeam } from "@/components/workshop-scene";
 import { apiUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -125,6 +126,126 @@ function ProfileForm({ me, accessToken, onSaved }: ProfileProps) {
   );
 }
 
+type PasswordFormProps = { accessToken: string };
+
+type PasswordResponse = {
+  ok?: boolean;
+  detail?: string;
+};
+
+function PasswordForm({ accessToken }: PasswordFormProps) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !currentPassword || !newPassword || !confirmPassword) return;
+
+    setError(null);
+    setSuccess(null);
+
+    if (newPassword.length < 6) {
+      setError("새 비밀번호는 6자 이상이어야 합니다.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("새 비밀번호가 일치하지 않습니다.");
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setError("새 비밀번호는 현재 비밀번호와 달라야 합니다.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await fetch(apiUrl("/workspace/password"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      });
+      const payload = (await response.json().catch(() => null)) as PasswordResponse | null;
+      if (!response.ok || payload?.ok !== true) {
+        const detail = payload?.detail;
+        setError(typeof detail === "string" && detail ? detail : "비밀번호를 변경하지 못했습니다.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setSuccess(payload.detail ?? "비밀번호가 변경되었습니다.");
+    } catch {
+      setError("백엔드 서버에 연결할 수 없어 비밀번호를 변경하지 못했습니다.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="workshop-current-password">현재 비밀번호</Label>
+        <Input
+          id="workshop-current-password"
+          type="password"
+          autoComplete="current-password"
+          value={currentPassword}
+          required
+          onChange={(event) => setCurrentPassword(event.target.value)}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="workshop-new-password">새 비밀번호 (6자 이상)</Label>
+        <Input
+          id="workshop-new-password"
+          type="password"
+          autoComplete="new-password"
+          minLength={6}
+          value={newPassword}
+          required
+          onChange={(event) => setNewPassword(event.target.value)}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="workshop-confirm-password">새 비밀번호 확인</Label>
+        <Input
+          id="workshop-confirm-password"
+          type="password"
+          autoComplete="new-password"
+          minLength={6}
+          value={confirmPassword}
+          required
+          onChange={(event) => setConfirmPassword(event.target.value)}
+        />
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+          {success}
+        </p>
+      )}
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={saving || !currentPassword || !newPassword || !confirmPassword}
+      >
+        {saving ? "변경 중..." : "비밀번호 변경"}
+      </Button>
+    </form>
+  );
+}
+
 export function WorkshopProfileDialog({ onSaved, ...props }: ProfileProps) {
   const [open, setOpen] = useState(false);
 
@@ -143,9 +264,20 @@ export function WorkshopProfileDialog({ onSaved, ...props }: ProfileProps) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>내 캐릭터 설정</DialogTitle>
-          <DialogDescription>작업장에서 팀원들에게 보이는 이름, 직책, 캐릭터입니다.</DialogDescription>
+          <DialogDescription>작업장에 보이는 이름·직책·캐릭터와 로그인 비밀번호를 변경할 수 있습니다.</DialogDescription>
         </DialogHeader>
-        <ProfileForm {...props} onSaved={handleSaved} />
+        <Tabs defaultValue="profile" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="profile">캐릭터</TabsTrigger>
+            <TabsTrigger value="password">비밀번호</TabsTrigger>
+          </TabsList>
+          <TabsContent value="profile" className="pt-3">
+            <ProfileForm {...props} onSaved={handleSaved} />
+          </TabsContent>
+          <TabsContent value="password" className="pt-3">
+            <PasswordForm accessToken={props.accessToken} />
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

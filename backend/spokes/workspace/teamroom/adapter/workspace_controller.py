@@ -1,0 +1,72 @@
+from fastapi import APIRouter, Header
+
+from spokes.workspace.teamroom.domain.workspace_model import (
+    MeetingMessageRequest,
+    MeetingMessages,
+    WorkshopPasswordRequest,
+    WorkshopPasswordResult,
+    WorkshopPresenceRequest,
+    WorkshopProfileRequest,
+    WorkspaceAccess,
+    WorkspaceTeam,
+)
+from spokes.workspace.teamroom.interactors.workspace_service import WorkspaceService
+
+router = APIRouter(prefix="/workspace")
+
+
+@router.get("/me", response_model=WorkspaceAccess)
+async def get_access(
+    authorization: str | None = Header(default=None),
+) -> WorkspaceAccess:
+    return await WorkspaceService().get_access(authorization)
+
+
+@router.get("/team", response_model=WorkspaceTeam)
+async def get_team(authorization: str | None = Header(default=None)) -> WorkspaceTeam:
+    return await WorkspaceService().get_team(authorization)
+
+
+@router.post("/presence", response_model=WorkspaceTeam)
+async def update_presence(
+    data: WorkshopPresenceRequest,
+    authorization: str | None = Header(default=None),
+) -> WorkspaceTeam:
+    return await WorkspaceService().update_presence(
+        authorization, data.x, data.y, data.is_leaving
+    )
+
+
+@router.get("/meeting-messages", response_model=MeetingMessages)
+async def get_meeting_messages(
+    authorization: str | None = Header(default=None),
+) -> MeetingMessages:
+    return await WorkspaceService().get_meeting_messages(authorization)
+
+
+@router.post("/meeting-messages", response_model=MeetingMessages)
+async def send_meeting_message(
+    data: MeetingMessageRequest,
+    authorization: str | None = Header(default=None),
+) -> MeetingMessages:
+    return await WorkspaceService().send_meeting_message(authorization, data.content)
+
+
+@router.post("/profile", response_model=WorkspaceTeam)
+async def update_profile(
+    data: WorkshopProfileRequest,
+    authorization: str | None = Header(default=None),
+) -> WorkspaceTeam:
+    return await WorkspaceService().update_profile(
+        authorization, data.name, data.workshop_character, data.job_title
+    )
+
+
+@router.post("/password", response_model=WorkshopPasswordResult)
+async def update_password(
+    data: WorkshopPasswordRequest,
+    authorization: str | None = Header(default=None),
+) -> WorkshopPasswordResult:
+    return await WorkspaceService().update_password(
+        authorization, data.current_password, data.new_password
+    )

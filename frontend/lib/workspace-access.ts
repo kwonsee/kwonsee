@@ -2,7 +2,7 @@
 import { apiUrl } from "@/lib/api";
 import type { AccessLevel } from "@/stores/session-store";
 
-// 백엔드 페이로드 형식 (backend/spokes/launcher/workspace/domain/workspace_model.py 의 WorkspaceAccess)
+// 백엔드 페이로드 형식 (backend/spokes/workspace/teamroom/domain/workspace_model.py 의 WorkspaceAccess)
 type WorkspaceAccess = { access_level?: unknown; email?: string; detail?: unknown };
 
 export async function requestAccessLevel(accessToken: string): Promise<AccessLevel> {
