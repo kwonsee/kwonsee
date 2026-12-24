@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Header
 
 from spokes.workspace.teamroom.domain.workspace_model import (
+    WorkshopPasswordRequest,
+    WorkshopPasswordResult,
     WorkshopPresenceRequest,
     WorkshopProfileRequest,
     WorkspaceAccess,
@@ -40,4 +42,14 @@ async def update_profile(
 ) -> WorkspaceTeam:
     return await WorkspaceService().update_profile(
         authorization, data.name, data.workshop_character, data.job_title
+    )
+
+
+@router.post("/password", response_model=WorkshopPasswordResult)
+async def update_password(
+    data: WorkshopPasswordRequest,
+    authorization: str | None = Header(default=None),
+) -> WorkshopPasswordResult:
+    return await WorkspaceService().update_password(
+        authorization, data.current_password, data.new_password
     )

@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
 from spokes.workspace.teamroom.domain.workspace_model import (
     WorkshopCharacter,
+    WorkshopPasswordResult,
     WorkshopRoom,
     WorkspaceAccess,
     WorkspaceMember,
@@ -262,3 +263,100 @@ class WorkspaceService:
                 status_code=502, detail="이름과 캐릭터를 저장하지 못했습니다."
             )
         return await self.get_team(authorization)
+
+    async def _auth_request(
+        self,
+        method: str,
+        path: str,
+        headers: dict[str, str],
+        params: dict[str, str] | None = None,
+        json: dict[str, str] | None = None,
+    ) -> httpx.Response:
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                return await client.request(
+                    method,
+                    f"{self.supabase_url}/auth/v1{path}",
+                    headers=headers,
+                    params=params,
+                    json=json,
+                )
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=502, detail="Supabase 인증 서버에 연결할 수 없습니다."
+            ) from exc
+
+    @staticmethod
+    def _password_error_message(payload: object) -> str:
+        if not isinstance(payload, dict):
+            return "비밀번호를 변경하지 못했습니다."
+        message = str(
+            payload.get("error_description")
+            or payload.get("msg")
+            or payload.get("message")
+            or payload.get("error_code")
+            or payload.get("error")
+            or ""
+        ).lower()
+        if "same_password" in message or "different from the old password" in message:
+            return "새 비밀번호는 현재 비밀번호와 달라야 합니다."
+        if "weak_password" in message or "at least 6" in message:
+            return "비밀번호는 6자 이상이어야 합니다."
+        return "비밀번호를 변경하지 못했습니다."
+
+    async def update_password(
+        self,
+        authorization: str | None,
+        current_password: str,
+        new_password: str,
+    ) -> WorkshopPasswordResult:
+        """현재 비밀번호를 확인한 뒤 Supabase Auth 사용자 비밀번호를 변경한다."""
+        access = await self.get_access(authorization)
+        if current_password == new_password:
+            raise HTTPException(
+                status_code=400, detail="새 비밀번호는 현재 비밀번호와 달라야 합니다."
+            )
+
+        verify_response = await self._auth_request(
+            "POST",
+            "/token",
+            headers={"apikey": self.supabase_key, "Content-Type": "application/json"},
+            params={"grant_type": "password"},
+            json={"email": access.email, "password": current_password},
+        )
+        try:
+            verify_payload = verify_response.json()
+        except ValueError:
+            verify_payload = {}
+
+        if (
+            verify_response.status_code != 200
+            or not isinstance(verify_payload, dict)
+            or not verify_payload.get("access_token")
+        ):
+            raise HTTPException(
+                status_code=401, detail="현재 비밀번호가 올바르지 않습니다."
+            )
+
+        update_response = await self._auth_request(
+            "PUT",
+            "/user",
+            headers={
+                "apikey": self.supabase_key,
+                "Authorization": f"Bearer {verify_payload['access_token']}",
+                "Content-Type": "application/json",
+            },
+            json={"password": new_password},
+        )
+        if update_response.status_code >= 400:
+            try:
+                error_payload = update_response.json()
+            except ValueError:
+                error_payload = {}
+            status_code = 400 if update_response.status_code < 500 else 502
+            raise HTTPException(
+                status_code=status_code,
+                detail=self._password_error_message(error_payload),
+            )
+
+        return WorkshopPasswordResult(ok=True, detail="비밀번호가 변경되었습니다.")
