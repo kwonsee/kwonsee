@@ -4,7 +4,9 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { Bot, Home, Mail, Scissors } from "lucide-react";
+import { Bot, Mail, Scissors } from "lucide-react";
+import logoNavyImage from "@/public/brand/logo/kwonsee-logo-navy.png";
+import logoWhiteImage from "@/public/brand/logo/kwonsee-logo-white.png";
 import { useMailStore } from "@/stores/mail-store";
 
 const SOCIAL_LINKS = [
@@ -102,10 +104,9 @@ export function RemoteFooter() {
     <footer aria-label="리모콘" className="mt-auto border-t border-border bg-muted/40">
       <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 md:grid-cols-4">
         <div className="flex flex-col gap-4">
-          <span className="inline-flex items-center gap-2">
-            <Home className="size-6" strokeWidth={2.75} />
-            <span className="text-xl font-bold tracking-tight">kwonsee</span>
-          </span>
+          {/* 로고 그림 왼쪽의 빈 여백만큼 당겨 아래 아이콘과 줄을 맞춘다. */}
+          <Image src={logoNavyImage} alt="KWONSEE" className="-ml-1.5 h-12 w-auto max-w-none self-start dark:hidden" />
+          <Image src={logoWhiteImage} alt="KWONSEE" className="-ml-1.5 hidden h-12 w-auto max-w-none self-start dark:block" />
 
           <nav aria-label="소셜 링크" className="flex items-center gap-3">
             {SOCIAL_LINKS.map((item) => (
@@ -132,7 +133,7 @@ export function RemoteFooter() {
             </button>
           </nav>
 
-          <p className="text-xs text-foreground/60">© kwonsee</p>
+          <p className="text-xs text-foreground/60">© KWONSEE</p>
         </div>
 
         {LINK_GROUPS.map((group) => (

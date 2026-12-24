@@ -1,13 +1,15 @@
 // 홈 (/): kwonsee 소개와 프로젝트 카드
 
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
+import kwonIdleImage from "@/public/brand/character/kwon-idle-night.svg";
+import kwonIdleStaticImage from "@/public/brand/character/kwon-idle-static.svg";
+import kwonRestImage from "@/public/brand/character/kwon-rest-night.svg";
+import kwonRestStaticImage from "@/public/brand/character/kwon-rest-static.svg";
+import kwonThinkImage from "@/public/brand/character/kwon-think-night.svg";
+import kwonThinkStaticImage from "@/public/brand/character/kwon-think-static.svg";
 import cctvImage from "@/public/cctv-hero.svg";
-import meerkatBreakImage from "@/public/home/meerkat-break.svg";
-import meerkatFaceImage from "@/public/home/meerkat-face.svg";
-import meerkatLaptopImage from "@/public/home/meerkat-laptop.svg";
-import meerkatMagnifierImage from "@/public/home/meerkat-magnifier.svg";
 import sajuImage from "@/public/home/saju.svg";
 import titanicImage from "@/public/titanic-hero.png";
 
@@ -39,7 +41,17 @@ const PROJECTS = [
   },
 ];
 
-const photoClass = "rounded-xl border-4 border-white shadow-lg";
+type KwonPhotoProps = { image: StaticImageData; staticImage: StaticImageData; className: string };
+
+// 캐릭터 권. OS에서 '동작 줄이기'를 켠 사용자에게는 멈춘 그림을 보여 준다.
+function KwonPhoto({ image, staticImage, className }: KwonPhotoProps) {
+  return (
+    <picture className="contents">
+      <source media="(prefers-reduced-motion: reduce)" srcSet={staticImage.src} />
+      <Image src={image} alt="" priority className={`rounded-xl border-4 border-white bg-[#070C2B] shadow-lg ${className}`} />
+    </picture>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -49,9 +61,9 @@ export default function HomePage() {
         className="mx-auto flex min-h-[calc(100svh-5rem)] max-w-3xl flex-col items-center justify-center py-16 text-center"
       >
         <div className="flex items-center justify-center" aria-hidden="true">
-          <Image src={meerkatLaptopImage} alt="" priority className={`${photoClass} w-28 -rotate-6 sm:w-44`} />
-          <Image src={meerkatMagnifierImage} alt="" priority className={`${photoClass} z-10 -mx-4 w-36 sm:w-60`} />
-          <Image src={meerkatBreakImage} alt="" priority className={`${photoClass} w-28 rotate-6 sm:w-44`} />
+          <KwonPhoto image={kwonThinkImage} staticImage={kwonThinkStaticImage} className="w-28 -rotate-6 sm:w-44" />
+          <KwonPhoto image={kwonIdleImage} staticImage={kwonIdleStaticImage} className="z-10 -mx-4 w-36 sm:w-60" />
+          <KwonPhoto image={kwonRestImage} staticImage={kwonRestStaticImage} className="w-28 rotate-6 sm:w-44" />
         </div>
         <h1 className="mt-10 text-4xl font-extrabold tracking-tight sm:text-6xl">kwonsee AI 에이전트</h1>
         <p className="mt-4 max-w-sm text-foreground/70">Ask with data, answer with AI. A hands-on collection of AI projects.</p>
@@ -65,8 +77,8 @@ export default function HomePage() {
 
       <section aria-labelledby="projects-title" className="mx-auto max-w-5xl">
         <div className="flex items-center justify-center gap-4">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">
-            <Image src={meerkatFaceImage} alt="" className="w-11" />
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#070C2B]">
+            <Image src={kwonIdleStaticImage} alt="" className="w-12" />
           </span>
           <div>
             <h2 id="projects-title" className="text-2xl font-bold sm:text-3xl">

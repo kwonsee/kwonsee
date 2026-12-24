@@ -1,12 +1,15 @@
 // 상단 내비게이션: 모든 페이지 위쪽에 고정 표시 (kwonsee · 타이타닉 · 사주 · CCTV, 로그인/로그아웃은 앱 런처에 있다)
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Cctv, Home, Sofa } from "lucide-react";
+import { Cctv, Sofa } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { SajuIcon, TitanicIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
+import logoNavyImage from "@/public/brand/logo/kwonsee-logo-navy.png";
+import logoWhiteImage from "@/public/brand/logo/kwonsee-logo-white.png";
 import { useSessionStore } from "@/stores/session-store";
 
 const navClass =
@@ -22,9 +25,9 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between bg-background px-4 py-3 text-base sm:py-4 sm:px-6 sm:text-[15pt]">
       <div className="flex items-center gap-1 sm:gap-4">
-        <Link href="/" aria-label="홈" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md p-2 hover:bg-background/80">
-          <Home className="size-5 sm:size-[19pt]" strokeWidth={2.75} />
-          <span className="text-xl font-bold tracking-tight sm:text-[20pt]">kwonsee</span>
+        <Link href="/" aria-label="홈" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md hover:bg-background/80">
+          <Image src={logoNavyImage} alt="" priority className="h-9 w-auto object-contain sm:h-12 dark:hidden" />
+          <Image src={logoWhiteImage} alt="" priority className="hidden h-9 w-auto object-contain sm:h-12 dark:block" />
         </Link>
 
         {showProjects && (

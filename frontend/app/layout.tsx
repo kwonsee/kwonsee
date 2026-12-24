@@ -7,20 +7,16 @@ import "../index.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 
-// 파비콘: public/favicon/ 폴더의 이미지를 사용한다.
+// 파비콘: public/brand/icon/ 폴더의 이미지를 사용한다.
 export const metadata: Metadata = {
   title: "kwonsee",
   icons: {
     icon: [
-      { url: "/favicon/favicon.ico", sizes: "any" },
-      { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon/favicon-48x48.png", sizes: "48x48", type: "image/png" },
-      { url: "/favicon/favicon-192x192.png", sizes: "192x192", type: "image/png" },
-      { url: "/favicon/favicon-512x512.png", sizes: "512x512", type: "image/png" },
+      { url: "/brand/icon/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/icon/favicon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/brand/icon/favicon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: "/favicon/favicon.ico",
-    apple: { url: "/favicon/apple-touch-icon.png", sizes: "180x180" },
+    apple: { url: "/brand/icon/app-icon-1024.png", sizes: "1024x1024" },
   },
 };
 
