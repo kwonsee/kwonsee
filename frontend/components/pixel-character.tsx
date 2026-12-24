@@ -93,6 +93,13 @@ export const LOOKS = {
   mail: { head: "cap", hair: "#3b2a20", skin: "#e8b48a", accent: "#5d9446" },
   guide: { head: "long", hair: "#e0a83e", skin: "#fbdcbc" },
   boss: { head: "short", hair: "#4a2f22", skin: "#f6cfa8" },
+  // 라운지 개발실 직원
+  architect: { head: "short", hair: "#8d97a8", skin: "#f6cfa8", glasses: true },
+  dba: { head: "bun", hair: "#2f2a35", skin: "#fbdcbc" },
+  developer: { head: "hood", hair: "#4a2f22", skin: "#e8b48a", accent: "#2f7f8f" },
+  operator: { head: "cap", hair: "#2f2a35", skin: "#fbdcbc", accent: "#3b5fa8" },
+  publisher: { head: "long", hair: "#d9708f", skin: "#fbdcbc" },
+  devops: { head: "short", hair: "#c9702e", skin: "#e8b48a" },
 } satisfies Record<string, Look>;
 
 export type CharacterId = keyof typeof LOOKS;

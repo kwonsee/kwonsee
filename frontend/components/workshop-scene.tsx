@@ -8,7 +8,10 @@ import { LOOKS, PixelPerson, SPRITE_HEIGHT, type CharacterId } from "@/component
 import { useWalkers, type Spot, type WalkerView } from "@/lib/use-walkers";
 
 // 백엔드 페이로드 형식 (backend/spokes/workspace/teamroom/domain/workspace_model.py 의 WorkspaceMember, WorkspaceTeam)
-export type WorkshopCharacter = Exclude<CharacterId, "boss">;
+export type WorkshopCharacter = Exclude<
+  CharacterId,
+  "boss" | "architect" | "dba" | "developer" | "operator" | "publisher" | "devops"
+>;
 export type WorkspaceMember = {
   id: number;
   name: string;

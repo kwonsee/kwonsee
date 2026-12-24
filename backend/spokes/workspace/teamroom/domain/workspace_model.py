@@ -16,7 +16,7 @@ class WorkspaceAccess(BaseModel):
 
 
 WorkshopRoom = Literal["AA", "DBA", "DEV", "FE"]
-# 팀원이 고를 수 있는 캐릭터 (frontend/components/pixel-character.tsx 의 LOOKS 에서 대표님만 뺀 것)
+# 팀원이 고를 수 있는 캐릭터 (frontend/components/pixel-character.tsx 의 LOOKS 에서 대표님과 개발실 직원을 뺀 것)
 WorkshopCharacter = Literal[
     "titanic", "feature", "cctv", "map", "persona", "chatbot", "mail", "guide"
 ]

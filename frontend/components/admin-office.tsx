@@ -33,7 +33,7 @@ export function spotStyle(x: number, y: number) {
 }
 
 export const spotClass =
-  "group absolute flex h-[17.5%] w-[8%] -translate-x-1/2 items-end justify-center rounded-xl outline-none transition-opacity";
+  "group absolute flex h-[10.9%] w-[5%] -translate-x-1/2 items-end justify-center rounded-xl outline-none transition-opacity";
 
 export function NameTag({ name, color, locked = false }: { name: string; color: string; locked?: boolean }) {
   return (
@@ -78,8 +78,8 @@ export function AdminOffice() {
           <Link
             href={WORKSHOP.href}
             title="작업장으로 이동"
-            className={cn(spotClass, "w-[15%]", activeTeam && "opacity-30")}
-            style={spotStyle(18.3, WORKSHOP.desks[0].y)}
+            className={cn(spotClass, "w-[9.4%]", activeTeam && "opacity-30")}
+            style={spotStyle(3.8, WORKSHOP.desks[0].y)}
           >
             <NameTag name="작업장으로 이동" color={WORKSHOP.color} />
           </Link>
