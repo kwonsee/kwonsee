@@ -27,9 +27,6 @@ from spokes.launcher.mail.adapter.inbound.api.v1.router.mail_router import (
     router as mail_router,
 )
 from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
-from spokes.launcher.workspace.adapter.workspace_controller import (
-    router as workspace_router,
-)
 from spokes.launcher.persona.adapter.persona_controller import (
     router as persona_router,
 )
@@ -38,6 +35,9 @@ from spokes.workspace.seoul.adapter.inbound.api.v1.router.district_controller im
 )
 from spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_controller import (
     router as seoul_state_router,
+)
+from spokes.workspace.teamroom.adapter.workspace_controller import (
+    router as workspace_router,
 )
 from spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import (
     router as titanic_router,

@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Header
 
-from spokes.launcher.workspace.domain.workspace_model import (
+from spokes.workspace.teamroom.domain.workspace_model import (
     WorkshopPresenceRequest,
     WorkshopProfileRequest,
     WorkspaceAccess,
     WorkspaceTeam,
 )
-from spokes.launcher.workspace.interactors.workspace_service import WorkspaceService
+from spokes.workspace.teamroom.interactors.workspace_service import WorkspaceService
 
 router = APIRouter(prefix="/workspace")
 

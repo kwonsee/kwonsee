@@ -5,7 +5,7 @@ import httpx
 from fastapi import HTTPException
 
 from spokes.launcher.mail.use_cases.interactors.mail_interactor import MailService
-from spokes.launcher.workspace.domain.workspace_model import (
+from spokes.workspace.teamroom.domain.workspace_model import (
     WorkshopCharacter,
     WorkshopRoom,
     WorkspaceAccess,

@@ -8,7 +8,7 @@ from spokes.admin.game.domain.game_model import (
     GamePromptList,
     GamePromptRequest,
 )
-from spokes.launcher.workspace.interactors.workspace_service import WorkspaceService
+from spokes.workspace.teamroom.interactors.workspace_service import WorkspaceService
 
 PROMPT_TABLE = "game_prompts"
 

@@ -15,6 +15,7 @@
 
 ## 라운지와 작업장
 
+- 작업장(작업실)의 백엔드 코드는 모두 `backend/spokes/workspace/teamroom`에 둔다. API 주소는 `/workspace/...` 그대로다.
 - 라운지(`/admin`)는 관리자와 2팀 팀원이 함께 본다. 직원 페이지(메일, 주소록, 페르소나)는 관리자만 들어간다. 로그인하면 관리자는 라운지로, 팀원은 작업장(`/workshop`)으로 간다.
 - 팀원이 고른 이름과 캐릭터는 `public.users`의 `workshop_name`, `workshop_character`에 저장한다. 명단과 주소록의 실명(`name`)은 바꾸지 않는다. 비어 있으면 `name`과 방의 기본 캐릭터를 쓴다.
 - 저장(`POST /workspace/profile`)은 로그인 토큰의 이메일로 찾은 본인 행만 바꾼다.
