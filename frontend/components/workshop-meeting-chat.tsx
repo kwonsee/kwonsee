@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent, PointerEvent } from "react";
-import { ChevronDown, ChevronUp, MessagesSquare, Send, Smile, Trash2 } from "lucide-react";
+import { ALargeSmall, ChevronDown, ChevronUp, MessagesSquare, Send, Smile, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiUrl } from "@/lib/api";
@@ -17,6 +17,15 @@ type MeetingMessages = { messages: MeetingMessage[] };
 const REFRESH_INTERVAL = 3_000;
 const MESSAGE_MAX_LENGTH = 500;
 const EMOJIS = ["😀", "😂", "😊", "😍", "😎", "🤔", "😅", "😭", "😡", "😴", "👍", "👎", "👏", "🙏", "💪", "👌", "❤️", "🔥", "🎉", "✨", "✅", "❌", "☕", "🍕"];
+// 글씨 크기(px). 고른 크기는 이 브라우저에 저장한다.
+const FONT_SIZES = [
+  { label: "작게", size: 12 },
+  { label: "보통", size: 14 },
+  { label: "크게", size: 17 },
+  { label: "아주 크게", size: 20 },
+];
+const DEFAULT_FONT_SIZE = 14;
+const FONT_SIZE_KEY = "meeting-chat-font-size";
 const MIN_WIDTH = 260;
 const MIN_HEIGHT = 240;
 const DEFAULT_HEIGHT = 400;
@@ -31,6 +40,16 @@ const RESIZE_HANDLES = [
   { x: 1, y: -1, className: "top-0 right-0 size-4 cursor-nesw-resize" },
   { x: -1, y: 1, className: "bottom-0 left-0 size-4 cursor-nesw-resize" },
 ];
+
+// 저장소를 쓸 수 없거나 저장된 값이 이상하면 보통 크기로 본다.
+function savedFontSize(): number {
+  try {
+    const saved = Number(localStorage.getItem(FONT_SIZE_KEY));
+    return FONT_SIZES.some(({ size }) => size === saved) ? saved : DEFAULT_FONT_SIZE;
+  } catch {
+    return DEFAULT_FONT_SIZE;
+  }
+}
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
@@ -68,6 +87,9 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isFolded, setIsFolded] = useState(false);
+  // 채팅창은 로그인하고 회의실에 들어간 뒤에만 그려지므로 처음부터 저장된 값을 읽어도 된다.
+  const [fontSize, setFontSize] = useState(savedFontSize);
+  const [isFontOpen, setIsFontOpen] = useState(false);
   const [isEmojiOpen, setIsEmojiOpen] = useState(false);
   // 지울지 묻고 있는 메시지
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -114,7 +136,7 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [lastId, isFolded, chatBox?.height]);
+  }, [lastId, isFolded, chatBox?.width, chatBox?.height, fontSize]);
 
   function startDrag(event: PointerEvent<HTMLElement>) {
     const section = sectionRef.current;
@@ -184,6 +206,15 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
     });
   }
 
+  function changeFontSize(size: number) {
+    setFontSize(size);
+    try {
+      localStorage.setItem(FONT_SIZE_KEY, String(size));
+    } catch {
+      // 저장하지 못해도 지금 화면에는 적용된다.
+    }
+  }
+
   // 글자 커서가 있는 자리에 이모티콘을 넣는다.
   function addEmoji(emoji: string) {
     const input = inputRef.current;
@@ -225,29 +256,64 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <h2 className="flex items-center gap-2 font-semibold">
-          <MessagesSquare className="size-5 text-emerald-600" aria-hidden="true" />
+        <h2 className="flex min-w-0 flex-wrap items-center gap-x-2 font-semibold whitespace-nowrap">
+          <MessagesSquare className="size-5 shrink-0 text-emerald-600" aria-hidden="true" />
           중앙 회의실
           <span className="text-xs font-normal text-muted-foreground">관리자도 함께 봅니다</span>
         </h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-expanded={!isFolded}
-          aria-label={isFolded ? "채팅 펼치기" : "채팅 접기"}
-          onClick={() => setIsFolded(!isFolded)}
-        >
-          {isFolded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-        </Button>
+        <div className="flex shrink-0">
+          {!isFolded && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-expanded={isFontOpen}
+              aria-label="글씨 크기 설정"
+              title="글씨 크기"
+              onClick={() => setIsFontOpen(!isFontOpen)}
+            >
+              <ALargeSmall aria-hidden="true" />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-expanded={!isFolded}
+            aria-label={isFolded ? "채팅 펼치기" : "채팅 접기"}
+            onClick={() => setIsFolded(!isFolded)}
+          >
+            {isFolded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+          </Button>
+        </div>
       </div>
 
       {!isFolded && (
         <>
-          <ul ref={listRef} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 text-sm">
+          {isFontOpen && (
+            <div role="group" aria-label="글씨 크기" className="flex shrink-0 gap-1 border-b px-3 py-2">
+              {FONT_SIZES.map(({ label, size }) => (
+                <Button
+                  key={size}
+                  variant={size === fontSize ? "default" : "outline"}
+                  size="xs"
+                  className="flex-1"
+                  aria-pressed={size === fontSize}
+                  onClick={() => changeFontSize(size)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
+          <ul
+            ref={listRef}
+            aria-live="polite"
+            className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 leading-normal"
+            style={{ fontSize }}
+          >
             {messages.length === 0 && !error && <li className="m-auto text-muted-foreground">첫 메시지를 남겨 보세요.</li>}
             {messages.map((message) => (
               <li key={message.id} className={cn("flex max-w-[85%] flex-col gap-1", message.is_mine ? "items-end self-end" : "items-start")}>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-[0.85em] text-muted-foreground">
                   {message.is_mine ? "나" : message.sender_name}{" "}
                   {new Date(message.created_at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}
                 </span>
@@ -260,7 +326,7 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
                   {message.content}
                 </p>
                 {message.is_mine && (
-                  <div className="flex flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center justify-end gap-1 text-[0.85em] text-muted-foreground">
                     <span className="wrap-anywhere">{message.read_by.length > 0 ? `읽음 ${message.read_by.join(", ")}` : "안 읽음"}</span>
                     {deletingId === message.id ? (
                       <>
@@ -319,6 +385,7 @@ export function WorkshopMeetingChat({ accessToken }: { accessToken: string }) {
             </Button>
             <Input
               ref={inputRef}
+              style={{ fontSize }}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={MESSAGE_MAX_LENGTH}
