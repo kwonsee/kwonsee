@@ -7,7 +7,7 @@ import type { MouseEvent, Ref } from "react";
 import { LOOKS, PixelPerson, SPRITE_HEIGHT, type CharacterId } from "@/components/pixel-character";
 import { useWalkers, type Spot, type WalkerView } from "@/lib/use-walkers";
 
-// 백엔드 페이로드 형식 (backend/spokes/launcher/workspace/domain/workspace_model.py 의 WorkspaceMember, WorkspaceTeam)
+// 백엔드 페이로드 형식 (backend/spokes/workspace/teamroom/domain/workspace_model.py 의 WorkspaceMember, WorkspaceTeam)
 export type WorkshopCharacter = Exclude<CharacterId, "boss">;
 export type WorkspaceMember = {
   id: number;
@@ -21,7 +21,7 @@ export type WorkspaceMember = {
   x: number | null;
   y: number | null;
 };
-export type WorkspaceTeam = { team: string; members: WorkspaceMember[] };
+export type WorkspaceTeam = { team: string; members: WorkspaceMember[]; is_meeting_open: boolean };
 
 const WIDTH = 1440;
 const HEIGHT = 800;
@@ -336,6 +336,7 @@ function BreakRoom() {
   );
 }
 
+// 방의 범위는 백엔드 workspace_service.py 의 MEETING_ROOM_X, MEETING_ROOM_Y 와 같아야 한다.
 function MeetingRoom() {
   return (
     <g>

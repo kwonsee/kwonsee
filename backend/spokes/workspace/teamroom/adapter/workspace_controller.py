@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Header
 
 from spokes.workspace.teamroom.domain.workspace_model import (
+    MeetingMessageRequest,
+    MeetingMessages,
     WorkshopPasswordRequest,
     WorkshopPasswordResult,
     WorkshopPresenceRequest,
@@ -33,6 +35,21 @@ async def update_presence(
     return await WorkspaceService().update_presence(
         authorization, data.x, data.y, data.is_leaving
     )
+
+
+@router.get("/meeting-messages", response_model=MeetingMessages)
+async def get_meeting_messages(
+    authorization: str | None = Header(default=None),
+) -> MeetingMessages:
+    return await WorkspaceService().get_meeting_messages(authorization)
+
+
+@router.post("/meeting-messages", response_model=MeetingMessages)
+async def send_meeting_message(
+    data: MeetingMessageRequest,
+    authorization: str | None = Header(default=None),
+) -> MeetingMessages:
+    return await WorkspaceService().send_meeting_message(authorization, data.content)
 
 
 @router.post("/profile", response_model=WorkspaceTeam)

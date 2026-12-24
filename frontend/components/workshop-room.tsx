@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowLeft, GraduationCap, MapPin } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { Button } from "@/components/ui/button";
+import { WorkshopMeetingChat } from "@/components/workshop-meeting-chat";
 import { WorkshopProfileDialog } from "@/components/workshop-profile-dialog";
 import { WorkshopScene, seatLabel, type WorkshopSceneHandle } from "@/components/workshop-scene";
 import { useSessionStore } from "@/stores/session-store";
@@ -87,13 +88,15 @@ export function WorkshopRoom() {
         </div>
       </div>
 
-      {me && <p className="text-sm text-muted-foreground">방향키(또는 WASD)를 누르거나 바닥을 누르면 내 캐릭터가 걷고, 의자나 소파를 누르면 앉습니다.</p>}
+      {me && <p className="text-sm text-muted-foreground">방향키(또는 WASD)를 누르거나 바닥을 누르면 내 캐릭터가 걷고, 의자나 소파를 누르면 앉습니다. 중앙 회의실에 두 명 이상 모이면 채팅창이 열립니다.</p>}
 
       <ul className="sr-only">
         {team.members.map((member) => (
           <li key={member.id}>{`${seatLabel(member)} ${member.is_online ? "접속 중" : "미접속"}`}</li>
         ))}
       </ul>
+
+      {team.is_meeting_open && <WorkshopMeetingChat accessToken={accessToken} />}
     </main>
   );
 }

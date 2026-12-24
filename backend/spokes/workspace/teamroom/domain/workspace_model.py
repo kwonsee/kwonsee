@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -58,6 +59,26 @@ class WorkshopProfileRequest(BaseModel):
 class WorkspaceTeam(BaseModel):
     team: str
     members: list[WorkspaceMember]
+    # 내가 중앙 회의실에 있고 다른 팀원도 함께 있으면 True. 이때만 회의실 채팅을 쓸 수 있다.
+    is_meeting_open: bool
+
+
+class MeetingMessageRequest(BaseModel):
+    content: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+    ]
+
+
+class MeetingMessage(BaseModel):
+    id: int
+    sender_name: str
+    is_mine: bool
+    content: str
+    created_at: datetime
+
+
+class MeetingMessages(BaseModel):
+    messages: list[MeetingMessage]
 
 
 class WorkshopPasswordRequest(BaseModel):
