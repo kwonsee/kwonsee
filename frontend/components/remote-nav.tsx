@@ -3,10 +3,11 @@
 "use client";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
-import { Bot, Mail, Scissors } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Bot, ChevronDown, Mail, Scissors } from "lucide-react";
 import logoNavyImage from "@/public/brand/logo/kwonsee-logo-navy.png";
 import logoWhiteImage from "@/public/brand/logo/kwonsee-logo-white.png";
+import { cn } from "@/lib/utils";
 import { useMailStore } from "@/stores/mail-store";
 
 const SOCIAL_LINKS = [
@@ -99,10 +100,12 @@ const LINK_GROUPS: { title: string; links: ToolLink[] }[] = [
 
 export function RemoteFooter() {
   const openMail = useMailStore((state) => state.setOpen);
+  // 누르거나 키보드로 연 묶음. 마우스를 올렸을 때는 CSS(group-hover)로 보여 준다.
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
 
   return (
     <footer aria-label="리모콘" className="mt-auto border-t border-border bg-muted/40">
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 md:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-5xl gap-x-8 gap-y-6 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.1fr_1fr_1fr_1.1fr]">
         <div className="flex flex-col gap-4">
           {/* 로고 그림 왼쪽의 빈 여백만큼 당겨 아래 아이콘과 줄을 맞춘다. */}
           <Image src={logoNavyImage} alt="KWONSEE" className="-ml-1.5 h-12 w-auto max-w-none self-start dark:hidden" />
@@ -136,10 +139,44 @@ export function RemoteFooter() {
           <p className="text-xs text-foreground/60">© KWONSEE</p>
         </div>
 
-        {LINK_GROUPS.map((group) => (
-          <nav key={group.title} aria-label={group.title}>
-            <p className="mb-3 text-sm font-semibold">{group.title}</p>
-            <ul className="flex flex-col gap-2.5">
+        {/* 목록 자리를 미리 비워 두어 커서를 올려도 화면이 움직이지 않는다. 휴대폰에서는 자리를 비우지 않고 누르면 펼친다.
+            빈 자리에 커서가 있을 때는 열리지 않도록 제목과 보이는 목록만 커서에 반응한다. */}
+        {LINK_GROUPS.map((group) => {
+          const isOpen = openGroup === group.title;
+          return (
+            <nav
+              key={group.title}
+              aria-label={group.title}
+              className="group pointer-events-none"
+              onPointerLeave={(event) => {
+                if (event.pointerType === "mouse") setOpenGroup(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setOpenGroup(null);
+              }}
+            >
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={(event) => {
+                  setOpenGroup(isOpen ? null : group.title);
+                  // 휴대폰에서 펼친 목록이 화면 아래로 숨지 않게 한다.
+                  const list = event.currentTarget.nextElementSibling;
+                  if (!isOpen) requestAnimationFrame(() => list?.scrollIntoView({ block: "nearest" }));
+                }}
+                className="pointer-events-auto -ml-2 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-2 text-sm font-semibold hover:bg-muted"
+              >
+                {group.title}
+                <ChevronDown className="size-4 text-foreground/60" aria-hidden="true" />
+              </button>
+              <ul
+                className={cn(
+                  "pointer-events-auto grid w-max gap-x-4 gap-y-2.5 pt-1",
+                  group.links.length > 5 && "grid-cols-[auto_auto]",
+                  !isOpen &&
+                    "invisible opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 max-sm:hidden max-sm:group-hover:grid",
+                )}
+              >
               {group.links.map((tool) => (
                 <li key={tool.label}>
                   <a
@@ -162,9 +199,10 @@ export function RemoteFooter() {
                   </a>
                 </li>
               ))}
-            </ul>
-          </nav>
-        ))}
+              </ul>
+            </nav>
+          );
+        })}
       </div>
     </footer>
   );
