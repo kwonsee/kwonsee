@@ -77,6 +77,12 @@ class MeetingMessage(BaseModel):
     is_mine: bool
     content: str
     created_at: datetime
+    # 이 메시지를 읽은 사람들의 이름. 보낸 사람은 넣지 않는다.
+    read_by: list[str]
+
+
+class MeetingReadRequest(BaseModel):
+    last_read_message_id: int = Field(ge=1)
 
 
 class MeetingMessages(BaseModel):

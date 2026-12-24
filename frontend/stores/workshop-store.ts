@@ -4,6 +4,7 @@ import { apiUrl } from "@/lib/api";
 import type { WorkspaceTeam } from "@/components/workshop-scene";
 
 export type Point = { x: number; y: number };
+export type ChatBox = { left: number; top: number; width: number; height: number };
 
 type WorkshopState = {
   team: WorkspaceTeam | null;
@@ -12,8 +13,11 @@ type WorkshopState = {
   arrivedIds: number[];
   // 내 위치. null 이면 자리에 앉아 있다.
   position: Point | null;
+  // 회의실 채팅창을 옮기거나 키운 자리. null 이면 화면 오른쪽 아래의 기본 자리다.
+  chatBox: ChatBox | null;
   setTeam: (team: WorkspaceTeam) => void;
   setPosition: (position: Point | null) => void;
+  setChatBox: (chatBox: ChatBox) => void;
   reset: () => void;
 };
 
@@ -21,6 +25,7 @@ const EMPTY = { team: null, error: null, arrivedIds: [], position: null };
 
 export const useWorkshopStore = create<WorkshopState>()((set) => ({
   ...EMPTY,
+  chatBox: null,
   setTeam: (team) =>
     set((state) => {
       const before = state.team?.members.filter((member) => member.is_online).map((member) => member.id);
@@ -28,6 +33,7 @@ export const useWorkshopStore = create<WorkshopState>()((set) => ({
       return { team, error: null, arrivedIds: arrived.map((member) => member.id) };
     }),
   setPosition: (position) => set({ position }),
+  setChatBox: (chatBox) => set({ chatBox }),
   reset: () => set(EMPTY),
 }));
 
